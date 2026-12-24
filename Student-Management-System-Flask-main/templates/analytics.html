@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Analytics & Reports - Smart AI Student System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Student Analytics &amp; Reports</h2>
+            <p class="text-muted small mb-0">Interactive statistics dynamically computed from the student database</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/export-excel" class="btn btn-success"><i class="bi bi-file-earmark-excel me-1"></i> Download All Excel</a>
+            <a href="/export-pdf" class="btn btn-danger"><i class="bi bi-file-earmark-pdf me-1"></i> Download All PDF</a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card stat-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Class-wise Student Count</h5>
+                <canvas id="analyticsClassChart" height="220"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card stat-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Branch-wise Student Count</h5>
+                <canvas id="analyticsBranchChart" height="220"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card stat-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Gender-wise Distribution</h5>
+                <canvas id="analyticsGenderChart" height="220"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card stat-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Admission Year Statistics</h5>
+                <canvas id="analyticsYearChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Breakdown Tables -->
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card stat-card p-4">
+                <h5 class="fw-bold mb-3">Department-wise Breakdown</h5>
+                <table class="table table-sm table-striped mb-0">
+                    <thead><tr><th>Department</th><th class="text-end">Students</th></tr></thead>
+                    <tbody>
+                        {% for item in department_stats %}
+                        <tr><td>{{ item.label }}</td><td class="text-end fw-bold">{{ item.count }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card stat-card p-4">
+                <h5 class="fw-bold mb-3">Class-wise Breakdown</h5>
+                <table class="table table-sm table-striped mb-0">
+                    <thead><tr><th>Class</th><th class="text-end">Students</th></tr></thead>
+                    <tbody>
+                        {% for item in class_stats %}
+                        <tr><td>{{ item.label }}</td><td class="text-end fw-bold">{{ item.count }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const clsData = {{ class_stats | tojson }};
+const brData = {{ branch_stats | tojson }};
+const genData = {{ gender_stats | tojson }};
+const yrData = {{ admission_year_stats | tojson }};
+
+new Chart(document.getElementById("analyticsClassChart"), {
+    type: "bar",
+    data: {
+        labels: clsData.map(x => x.label),
+        datasets: [{ label: "Students", data: clsData.map(x => x.count), backgroundColor: "#1d4ed8", borderRadius: 6 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById("analyticsBranchChart"), {
+    type: "bar",
+    data: {
+        labels: brData.map(x => x.label),
+        datasets: [{ label: "Students", data: brData.map(x => x.count), backgroundColor: "#0284c7", borderRadius: 6 }]
+    },
+    options: { indexAxis: "y", responsive: true, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById("analyticsGenderChart"), {
+    type: "pie",
+    data: {
+        labels: genData.map(x => x.label),
+        datasets: [{ data: genData.map(x => x.count), backgroundColor: ["#2563eb", "#ec4899", "#8b5cf6"] }]
+    },
+    options: { responsive: true }
+});
+
+new Chart(document.getElementById("analyticsYearChart"), {
+    type: "line",
+    data: {
+        labels: yrData.map(x => x.label),
+        datasets: [{
+            label: "Admissions",
+            data: yrData.map(x => x.count),
+            borderColor: "#0d9488",
+            backgroundColor: "rgba(13, 148, 136, 0.15)",
+            fill: true,
+            tension: 0.3
+        }]
+    },
+    options: { responsive: true }
+});
+</script>
+{% endblock %}

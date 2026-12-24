@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart AI Student Information & Search System{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="gd-app">
+<script>
+(function () {
+    const saved = localStorage.getItem("gd-theme") || "light";
+    document.documentElement.setAttribute("data-theme", saved);
+})();
+</script>
+
+<img class="gd-background no-print"
+     src="{{ url_for('static', filename='images/engg.webp') }}"
+     alt="" aria-hidden="true">
+
+<div class="gd-surround">
+    <!-- Top Glass Navigation Pill -->
+    <header class="gd-top no-print">
+        <a href="/" class="gd-brand">
+            <span class="gd-logo" aria-hidden="true">
+                <i class="bi bi-mortarboard-fill fs-5"></i>
+            </span>
+            <div>
+                <strong>SMART AI</strong>
+                <small>Student Workspace</small>
+            </div>
+        </a>
+
+        <a href="/search" class="gd-ask" aria-label="Search students by text or voice">
+            <span class="gd-orb" aria-hidden="true"></span>
+            <span class="gd-prompt">Search by Student Name, Roll No, or Voice...</span>
+            <i class="bi bi-search ms-auto small opacity-75"></i>
+        </a>
+
+        <div class="gd-top-actions">
+            <a href="/about" class="gd-icon-button d-none d-md-inline-grid" title="About"><i class="bi bi-info-circle"></i></a>
+            <a href="/contact" class="gd-icon-button d-none d-md-inline-grid" title="Contact"><i class="bi bi-envelope"></i></a>
+            <button type="button" id="themeToggleBtn" class="gd-icon-button" title="Toggle Light/Dark Glass Theme" aria-label="Toggle theme">
+                <i class="bi bi-moon-stars" id="themeToggleIcon"></i>
+            </button>
+            {% if session.get('admin_id') %}
+            <a href="/logout" class="gd-icon-button px-3 fw-bold small" title="Logout">
+                <span><i class="bi bi-box-arrow-right me-1"></i><span class="d-none d-sm-inline">Logout</span></span>
+            </a>
+            {% else %}
+            <a href="/login" class="gd-icon-button px-3 fw-bold small" title="Admin Login">
+                <span><i class="bi bi-shield-lock me-1"></i><span class="d-none d-sm-inline">Login</span></span>
+            </a>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Main Frosted Stage + Floating Docks -->
+    <div class="gd-stage-wrap">
+        <nav class="gd-dock gd-dock-side no-print" aria-label="Workspace shortcuts">
+            <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>
+                <i class="bi bi-house-door"></i>
+                <span class="gd-dock-tip">Home</span>
+            </a>
+            <a href="/search" {% if request.path == '/search' %}aria-current="page"{% endif %}>
+                <i class="bi bi-mic"></i>
+                <span class="gd-dock-tip">Smart &amp; Voice Search</span>
+            </a>
+            <a href="/students" {% if request.path.startswith('/students') or request.path.startswith('/student-profile') %}aria-current="page"{% endif %}>
+                <i class="bi bi-people"></i>
+                <span class="gd-dock-tip">Students</span>
+            </a>
+            <a href="/dashboard" {% if request.path == '/dashboard' %}aria-current="page"{% endif %}>
+                <i class="bi bi-grid-1x2"></i>
+                <span class="gd-dock-tip">Dashboard</span>
+            </a>
+            <a href="/analytics" {% if request.path == '/analytics' %}aria-current="page"{% endif %}>
+                <i class="bi bi-bar-chart-line"></i>
+                <span class="gd-dock-tip">Analytics</span>
+            </a>
+            <a href="/add-student" {% if request.path == '/add-student' %}aria-current="page"{% endif %}>
+                <i class="bi bi-person-plus"></i>
+                <span class="gd-dock-tip">Add Student</span>
+            </a>
+        </nav>
+
+        <main class="gd-stage">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm no-print" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- Mobile Bottom Dock -->
+        <nav class="gd-dock gd-dock-bottom no-print" aria-label="Mobile workspace navigation">
+            <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>
+                <i class="bi bi-house-door"></i><span>Home</span>
+            </a>
+            <a href="/search" {% if request.path == '/search' %}aria-current="page"{% endif %}>
+                <i class="bi bi-mic"></i><span>Search</span>
+            </a>
+            <a href="/students" {% if request.path.startswith('/students') %}aria-current="page"{% endif %}>
+                <i class="bi bi-people"></i><span>Students</span>
+            </a>
+            <a href="/dashboard" {% if request.path == '/dashboard' %}aria-current="page"{% endif %}>
+                <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+            </a>
+            <a href="/analytics" {% if request.path == '/analytics' %}aria-current="page"{% endif %}>
+                <i class="bi bi-bar-chart-line"></i><span>Analytics</span>
+            </a>
+        </nav>
+    </div>
+
+    <footer class="gd-footer no-print">
+        <span class="gd-footer-pill">Smart AI Based Student Information and Search System</span>
+        <span class="gd-footer-pill">Empowering Education with AI Technology &bull; Made for Education.</span>
+    </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/voice_search.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const btn = document.getElementById("themeToggleBtn");
+    const icon = document.getElementById("themeToggleIcon");
+    function syncIcon(theme) {
+        if (!icon) return;
+        icon.className = theme === "dark" ? "bi bi-sun" : "bi bi-moon-stars";
+    }
+    syncIcon(document.documentElement.getAttribute("data-theme") || "light");
+    if (btn) {
+        btn.addEventListener("click", function () {
+            const current = document.documentElement.getAttribute("data-theme") || "light";
+            const next = current === "dark" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            localStorage.setItem("gd-theme", next);
+            syncIcon(next);
+        });
+    }
+});
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

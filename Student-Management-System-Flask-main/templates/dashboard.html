@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - Smart AI Student System{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+        <div>
+            <h1 class="fw-bold mb-1" style="letter-spacing: -0.04em;">Command Center</h1>
+            <p class="text-muted small mb-0">Real-time student statistics, distribution charts, and quick actions</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/add-student" class="btn btn-primary px-3"><i class="bi bi-person-plus me-1"></i> Add Student</a>
+            <a href="/export-excel" class="btn btn-success rounded-pill px-3"><i class="bi bi-file-earmark-excel me-1"></i> Export Excel</a>
+            <a href="/export-pdf" class="btn btn-danger rounded-pill px-3"><i class="bi bi-file-earmark-pdf me-1"></i> Export PDF</a>
+        </div>
+    </div>
+
+    <!-- Top KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card gd-metric p-3 h-100" data-tone="teal">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-bold">Total Students</span>
+                    <i class="bi bi-people-fill fs-5"></i>
+                </div>
+                <h2 class="fw-bold display-6 mb-1">{{ total_students }}</h2>
+                <small>Active enrolled records</small>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card gd-metric p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-bold">Total Classes</span>
+                    <i class="bi bi-easel-fill fs-5"></i>
+                </div>
+                <h2 class="fw-bold display-6 mb-1">{{ total_classes }}</h2>
+                <small class="text-muted">Distinct class sections</small>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card gd-metric p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-bold">Total Branches</span>
+                    <i class="bi bi-diagram-3-fill fs-5"></i>
+                </div>
+                <h2 class="fw-bold display-6 mb-1">{{ total_branches }}</h2>
+                <small class="text-muted">Academic specializations</small>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card gd-metric p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-bold">Total Departments</span>
+                    <i class="bi bi-building-fill fs-5"></i>
+                </div>
+                <h2 class="fw-bold display-6 mb-1">{{ total_departments }}</h2>
+                <small class="text-muted">Active departments</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card gd-panel p-4 h-100">
+                <h5 class="fw-bold mb-1">Class-wise Student Distribution</h5>
+                <p class="text-muted small mb-3">Live count grouped by class</p>
+                <canvas id="classChart" height="220"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card gd-panel p-4 h-100">
+                <h5 class="fw-bold mb-1">Branch-wise Student Distribution</h5>
+                <p class="text-muted small mb-3">Share across academic branches</p>
+                <canvas id="branchChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recently Added Students & Gender Summary -->
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card gd-panel p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Recently Added Students</h5>
+                    <a href="/students" class="btn btn-sm btn-primary px-3">View All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Roll No / USN</th>
+                                <th>Class</th>
+                                <th>Branch</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in recent_students %}
+                            <tr>
+                                <td class="fw-bold">{{ s.name }}</td>
+                                <td><span class="badge bg-dark bg-opacity-10 text-body border">{{ s.usn }}</span></td>
+                                <td>{{ s.class_name or '-' }}</td>
+                                <td>{{ s.branch or s.department }}</td>
+                                <td class="text-end">
+                                    <a href="/student-profile/{{ s.id }}" class="btn btn-sm btn-outline-dark rounded-pill px-3">Profile</a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center text-muted">No students added yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card gd-panel p-4 h-100 d-flex flex-column">
+                <h5 class="fw-bold mb-3">Student Breakdown</h5>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Male Students</span><strong>{{ male_students }}</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Female Students</span><strong>{{ female_students }}</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Other</span><strong>{{ other_students }}</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2 mb-3">
+                    <span class="text-muted">Final Year (Sem 7-8)</span><strong>{{ final_year_students }}</strong>
+                </div>
+                <a href="/analytics" class="btn btn-primary w-100 mt-auto">
+                    <i class="bi bi-graph-up me-1"></i> Open Full Analytics
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const classStats = {{ class_stats | tojson }};
+const branchStats = {{ branch_stats | tojson }};
+
+new Chart(document.getElementById("classChart"), {
+    type: "bar",
+    data: {
+        labels: classStats.map(i => i.label),
+        datasets: [{
+            label: "Students",
+            data: classStats.map(i => i.count),
+            backgroundColor: "#09644f",
+            borderRadius: 8
+        }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById("branchChart"), {
+    type: "doughnut",
+    data: {
+        labels: branchStats.map(i => i.label),
+        datasets: [{
+            data: branchStats.map(i => i.count),
+            backgroundColor: ["#a43c27", "#09644f", "#996300", "#40332d", "#0284c7", "#7c3aed"]
+        }]
+    },
+    options: { responsive: true }
+});
+</script>
+{% endblock %}

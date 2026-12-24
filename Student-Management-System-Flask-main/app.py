@@ -1,0 +1,742 @@
+import io
+import math
+import os
+import uuid
+from datetime import datetime
+from flask import (
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    session,
+    flash,
+    jsonify,
+    send_file,
+    Response,
+)
+from werkzeug.utils import secure_filename
+from PIL import Image
+from dotenv import load_dotenv
+import csv
+
+load_dotenv()
+
+from modules.db import init_db, get_db_connection
+from modules.auth import authenticate_admin, login_required
+from modules.search import (
+    smart_search_students,
+    get_filtered_students,
+    get_filter_options,
+)
+from modules.voice import transcribe_audio_file
+from modules.ai_assistant import ask_groq_student_assistant
+from modules.reports import (
+    generate_students_excel,
+    generate_single_student_excel,
+    generate_students_pdf,
+    generate_single_student_pdf,
+)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads", "photos")
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "smart-ai-student-system-secret-2026")
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16 MB max upload
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+init_db()
+
+
+def _allowed_image(filename: str) -> bool:
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_IMAGE_EXTENSIONS
+
+
+def _save_student_photo(file_storage) -> tuple[str | None, str | None]:
+    """Validate and save uploaded student photo. Returns (relative_path, error_message)."""
+    if not file_storage or not file_storage.filename:
+        return None, None
+    filename = secure_filename(file_storage.filename)
+    if not _allowed_image(filename):
+        return None, "Invalid image format. Allowed formats: PNG, JPG, JPEG, WEBP."
+    try:
+        img = Image.open(file_storage.stream)
+        img.verify()
+        file_storage.stream.seek(0)
+    except Exception:
+        return None, "Uploaded file is not a valid image."
+
+    ext = filename.rsplit(".", 1)[1].lower()
+    unique_name = f"student_{uuid.uuid4().hex[:12]}.{ext}"
+    save_path = os.path.join(app.config["UPLOAD_FOLDER"], unique_name)
+    file_storage.save(save_path)
+    return f"uploads/photos/{unique_name}", None
+
+
+def _extract_filter_params(args) -> dict:
+    return {
+        "search": args.get("search", "").strip(),
+        "department": args.get("department", "").strip(),
+        "branch": args.get("branch", "").strip(),
+        "class_name": args.get("class_name", "").strip(),
+        "gender": args.get("gender", "").strip(),
+        "admission_year": args.get("admission_year", "").strip(),
+        "sort": args.get("sort", "").strip(),
+    }
+
+
+def _build_filter_summary(filters: dict) -> str:
+    parts = []
+    labels = {
+        "search": "Search",
+        "department": "Department",
+        "branch": "Branch",
+        "class_name": "Class",
+        "gender": "Gender",
+        "admission_year": "Admission Year",
+    }
+    for k, label in labels.items():
+        if filters.get(k):
+            parts.append(f"{label}: {filters[k]}")
+    return ", ".join(parts)
+
+
+def _get_analytics_data() -> dict:
+    """Compute all dashboard and analytics statistics dynamically from SQLite."""
+    conn = get_db_connection()
+
+    total_students = conn.execute("SELECT COUNT(*) FROM students").fetchone()[0]
+    total_classes = conn.execute(
+        "SELECT COUNT(DISTINCT class_name) FROM students WHERE class_name != ''"
+    ).fetchone()[0]
+    total_branches = conn.execute(
+        "SELECT COUNT(DISTINCT branch) FROM students WHERE branch != ''"
+    ).fetchone()[0]
+    total_departments = conn.execute(
+        "SELECT COUNT(DISTINCT department) FROM students WHERE department != ''"
+    ).fetchone()[0]
+
+    male_students = conn.execute(
+        "SELECT COUNT(*) FROM students WHERE gender = 'Male'"
+    ).fetchone()[0]
+    female_students = conn.execute(
+        "SELECT COUNT(*) FROM students WHERE gender = 'Female'"
+    ).fetchone()[0]
+    other_students = conn.execute(
+        "SELECT COUNT(*) FROM students WHERE gender = 'Other'"
+    ).fetchone()[0]
+    final_year_students = conn.execute(
+        "SELECT COUNT(*) FROM students WHERE semester IN (7, 8)"
+    ).fetchone()[0]
+
+    recent_students = [
+        dict(r)
+        for r in conn.execute(
+            "SELECT * FROM students ORDER BY id DESC LIMIT 6"
+        ).fetchall()
+    ]
+
+    class_stats = [
+        {"label": r[0] or "Unassigned", "count": r[1]}
+        for r in conn.execute(
+            "SELECT class_name, COUNT(*) FROM students GROUP BY class_name ORDER BY COUNT(*) DESC"
+        ).fetchall()
+    ]
+
+    branch_stats = [
+        {"label": r[0] or "Unassigned", "count": r[1]}
+        for r in conn.execute(
+            "SELECT branch, COUNT(*) FROM students GROUP BY branch ORDER BY COUNT(*) DESC"
+        ).fetchall()
+    ]
+
+    department_stats = [
+        {"label": r[0] or "Unassigned", "count": r[1]}
+        for r in conn.execute(
+            "SELECT department, COUNT(*) FROM students GROUP BY department ORDER BY COUNT(*) DESC"
+        ).fetchall()
+    ]
+
+    gender_stats = [
+        {"label": r[0] or "Unknown", "count": r[1]}
+        for r in conn.execute(
+            "SELECT gender, COUNT(*) FROM students GROUP BY gender ORDER BY COUNT(*) DESC"
+        ).fetchall()
+    ]
+
+    admission_year_stats = [
+        {"label": r[0] or "Unknown", "count": r[1]}
+        for r in conn.execute(
+            "SELECT CASE WHEN admission_date != '' THEN substr(admission_date, 1, 4) ELSE 'Unknown' END AS yr, COUNT(*) "
+            "FROM students GROUP BY yr ORDER BY yr ASC"
+        ).fetchall()
+    ]
+
+    conn.close()
+    return {
+        "total_students": total_students,
+        "total_classes": total_classes,
+        "total_branches": total_branches,
+        "total_departments": total_departments,
+        "male_students": male_students,
+        "female_students": female_students,
+        "other_students": other_students,
+        "final_year_students": final_year_students,
+        "recent_students": recent_students,
+        "class_stats": class_stats,
+        "branch_stats": branch_stats,
+        "department_stats": department_stats,
+        "gender_stats": gender_stats,
+        "admission_year_stats": admission_year_stats,
+    }
+
+
+# -----------------------------------
+# Public Routes
+# -----------------------------------
+@app.route("/")
+def home():
+    conn = get_db_connection()
+    total_students = conn.execute("SELECT COUNT(*) FROM students").fetchone()[0]
+    total_departments = conn.execute(
+        "SELECT COUNT(DISTINCT department) FROM students WHERE department != ''"
+    ).fetchone()[0]
+    conn.close()
+    return render_template(
+        "index.html",
+        total_students=total_students,
+        total_departments=total_departments,
+    )
+
+
+@app.route("/search")
+def search_page():
+    q = request.args.get("q", "").strip()
+    results = []
+    if q:
+        conn = get_db_connection()
+        all_students = [dict(r) for r in conn.execute("SELECT * FROM students").fetchall()]
+        conn.close()
+        results = smart_search_students(q, all_students)
+    return render_template("search.html", query=q, results=results)
+
+
+@app.route("/api/search")
+def api_search():
+    q = request.args.get("q", "").strip()
+    conn = get_db_connection()
+    all_students = [dict(r) for r in conn.execute("SELECT * FROM students").fetchall()]
+    conn.close()
+    results = smart_search_students(q, all_students) if q else all_students[:20]
+    payload = [
+        {
+            "id": s["id"],
+            "name": s["name"],
+            "usn": s["usn"],
+            "class_name": s.get("class_name", ""),
+            "branch": s.get("branch", ""),
+            "department": s["department"],
+            "semester": s["semester"],
+            "section": s["section"],
+            "phone": s["phone"],
+            "email": s["email"],
+            "photo": s.get("photo", ""),
+            "score": s.get("_match_score", 100),
+        }
+        for s in results[:25]
+    ]
+    return jsonify({"query": q, "count": len(results), "results": payload})
+
+
+@app.route("/api/voice-search", methods=["POST"])
+def api_voice_search():
+    if "audio" not in request.files:
+        return jsonify({"error": "No audio file received. Please check microphone permissions."}), 400
+
+    audio_file = request.files["audio"]
+    language = request.form.get("language", "auto").strip().lower()
+
+    try:
+        transcription = transcribe_audio_file(audio_file, language=language)
+    except Exception as exc:
+        return jsonify({"error": f"Voice recognition failed: {str(exc)}"}), 500
+
+    recognized_text = transcription.get("text", "").strip()
+    if not recognized_text:
+        return jsonify({
+            "recognized_text": "",
+            "language": transcription.get("language", language),
+            "count": 0,
+            "results": [],
+            "message": "Could not hear any speech clearly. Please try speaking again.",
+        })
+
+    conn = get_db_connection()
+    all_students = [dict(r) for r in conn.execute("SELECT * FROM students").fetchall()]
+    conn.close()
+
+    matches = smart_search_students(recognized_text, all_students)
+    payload = [
+        {
+            "id": s["id"],
+            "name": s["name"],
+            "usn": s["usn"],
+            "class_name": s.get("class_name", ""),
+            "branch": s.get("branch", ""),
+            "department": s["department"],
+            "semester": s["semester"],
+            "section": s["section"],
+            "phone": s["phone"],
+            "email": s["email"],
+            "photo": s.get("photo", ""),
+            "score": s.get("_match_score", 100),
+        }
+        for s in matches[:25]
+    ]
+
+    return jsonify({
+        "recognized_text": recognized_text,
+        "language": transcription.get("language", language),
+        "engine": transcription.get("engine", "local"),
+        "count": len(matches),
+        "results": payload,
+        "message": "" if matches else f"No student found matching '{recognized_text}'.",
+    })
+
+
+@app.route("/api/ai-assistant", methods=["POST"])
+def api_ai_assistant():
+    payload = request.get_json(silent=True) or {}
+    question = (payload.get("question") or "").strip()
+    if not question:
+        return jsonify({"ok": False, "error": "Please enter a question for the AI assistant."}), 400
+
+    conn = get_db_connection()
+    all_students = [dict(r) for r in conn.execute("SELECT * FROM students").fetchall()]
+    conn.close()
+
+    result = ask_groq_student_assistant(question, all_students)
+    status_code = 200 if result.get("ok") else 500
+    return jsonify(result), status_code
+
+
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
+
+@app.route("/contact")
+def contact():
+    return render_template("contact.html")
+
+
+# -----------------------------------
+# Admin Authentication
+# -----------------------------------
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if session.get("admin_id"):
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        if not username or not password:
+            flash("Please enter both username and password.", "danger")
+            return render_template("login.html")
+
+        admin = authenticate_admin(username, password)
+        if admin:
+            session["admin_id"] = admin["id"]
+            session["admin_username"] = admin["username"]
+            session["admin_name"] = admin["full_name"]
+            flash(f"Welcome back, {admin['full_name']}!", "success")
+            next_url = request.args.get("next")
+            if next_url and next_url.startswith("/"):
+                return redirect(next_url)
+            return redirect(url_for("dashboard"))
+        else:
+            flash("Invalid username or password. Please try again.", "danger")
+
+    return render_template("login.html")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    flash("You have been logged out securely.", "info")
+    return redirect(url_for("home"))
+
+
+# -----------------------------------
+# Admin Dashboard & Analytics
+# -----------------------------------
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    stats = _get_analytics_data()
+    return render_template("dashboard.html", **stats)
+
+
+@app.route("/analytics")
+@login_required
+def analytics():
+    stats = _get_analytics_data()
+    return render_template("analytics.html", **stats)
+
+
+# -----------------------------------
+# Student Management (CRUD)
+# -----------------------------------
+@app.route("/students")
+@login_required
+def students():
+    filters = _extract_filter_params(request.args)
+    page = request.args.get("page", 1, type=int)
+    per_page = 15
+
+    matched = get_filtered_students(filters)
+    total_students = len(matched)
+    total_pages = max(1, math.ceil(total_students / per_page))
+    page = max(1, min(page, total_pages))
+    offset = (page - 1) * per_page
+    paginated_students = matched[offset : offset + per_page]
+
+    filter_options = get_filter_options()
+    return render_template(
+        "students.html",
+        students=paginated_students,
+        total_students=total_students,
+        filters=filters,
+        filter_options=filter_options,
+        page=page,
+        total_pages=total_pages,
+        per_page=per_page,
+    )
+
+
+@app.route("/add-student", methods=["GET", "POST"])
+@login_required
+def add_student():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        usn = request.form.get("usn", "").strip().upper()
+        gender = request.form.get("gender", "").strip()
+        dob = request.form.get("dob", "").strip()
+        blood_group = request.form.get("blood_group", "").strip()
+        email = request.form.get("email", "").strip()
+        phone = request.form.get("phone", "").strip()
+        address = request.form.get("address", "").strip()
+        city = request.form.get("city", "").strip()
+        state = request.form.get("state", "").strip()
+        pincode = request.form.get("pincode", "").strip()
+        department = request.form.get("department", "").strip()
+        semester = request.form.get("semester", "1").strip()
+        section = request.form.get("section", "A").strip().upper()
+        batch = request.form.get("batch", "").strip()
+        class_name = request.form.get("class_name", "").strip()
+        branch = request.form.get("branch", "").strip()
+        admission_date = request.form.get("admission_date", "").strip()
+        academic_details = request.form.get("academic_details", "").strip()
+        father_name = request.form.get("father_name", "").strip()
+        mother_name = request.form.get("mother_name", "").strip()
+        parent_phone = request.form.get("parent_phone", "").strip()
+        github = request.form.get("github", "").strip()
+        linkedin = request.form.get("linkedin", "").strip()
+
+        if not name or not usn or not email or not phone or not department:
+            flash("Please fill in all required fields (Name, Roll No/USN, Email, Phone, Department).", "danger")
+            return render_template("add_students.html")
+
+        photo_path, photo_err = _save_student_photo(request.files.get("photo"))
+        if photo_err:
+            flash(photo_err, "danger")
+            return render_template("add_students.html")
+
+        conn = get_db_connection()
+        existing = conn.execute("SELECT id FROM students WHERE usn = ?", (usn,)).fetchone()
+        if existing:
+            conn.close()
+            flash(f"A student with Roll Number / USN '{usn}' already exists.", "danger")
+            return render_template("add_students.html")
+
+        try:
+            conn.execute(
+                """
+                INSERT INTO students (
+                    name, usn, gender, dob, blood_group,
+                    email, phone, address, city, state, pincode,
+                    department, semester, section, batch,
+                    father_name, mother_name, parent_phone,
+                    github, linkedin,
+                    class_name, branch, admission_date, academic_details, photo, created_at
+                ) VALUES (
+                    ?,?,?,?,?,
+                    ?,?,?,?,?,?,
+                    ?,?,?,?,
+                    ?,?,?,
+                    ?,?,
+                    ?,?,?,?,?,?
+                )
+                """,
+                (
+                    name, usn, gender, dob, blood_group,
+                    email, phone, address, city, state, pincode,
+                    department, int(semester), section, batch,
+                    father_name, mother_name, parent_phone,
+                    github, linkedin,
+                    class_name, branch, admission_date, academic_details,
+                    photo_path or "", datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                ),
+            )
+            conn.commit()
+            flash(f"Student '{name}' ({usn}) added successfully!", "success")
+            return redirect(url_for("students"))
+        except Exception as exc:
+            conn.rollback()
+            flash(f"Database error: {str(exc)}", "danger")
+        finally:
+            conn.close()
+
+    return render_template("add_students.html")
+
+
+@app.route("/edit-student/<int:id>", methods=["GET", "POST"])
+@login_required
+def edit_student(id):
+    conn = get_db_connection()
+    student = conn.execute("SELECT * FROM students WHERE id = ?", (id,)).fetchone()
+    if not student:
+        conn.close()
+        flash("Student not found.", "danger")
+        return redirect(url_for("students"))
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        usn = request.form.get("usn", "").strip().upper()
+        gender = request.form.get("gender", "").strip()
+        dob = request.form.get("dob", "").strip()
+        blood_group = request.form.get("blood_group", "").strip()
+        email = request.form.get("email", "").strip()
+        phone = request.form.get("phone", "").strip()
+        address = request.form.get("address", "").strip()
+        city = request.form.get("city", "").strip()
+        state = request.form.get("state", "").strip()
+        pincode = request.form.get("pincode", "").strip()
+        department = request.form.get("department", "").strip()
+        semester = request.form.get("semester", "1").strip()
+        section = request.form.get("section", "A").strip().upper()
+        batch = request.form.get("batch", "").strip()
+        class_name = request.form.get("class_name", "").strip()
+        branch = request.form.get("branch", "").strip()
+        admission_date = request.form.get("admission_date", "").strip()
+        academic_details = request.form.get("academic_details", "").strip()
+        father_name = request.form.get("father_name", "").strip()
+        mother_name = request.form.get("mother_name", "").strip()
+        parent_phone = request.form.get("parent_phone", "").strip()
+        github = request.form.get("github", "").strip()
+        linkedin = request.form.get("linkedin", "").strip()
+
+        dup = conn.execute(
+            "SELECT id FROM students WHERE usn = ? AND id != ?", (usn, id)
+        ).fetchone()
+        if dup:
+            conn.close()
+            flash(f"Another student already uses Roll Number / USN '{usn}'.", "danger")
+            return render_template("edit_student.html", student=dict(student))
+
+        photo_path = student["photo"] or ""
+        new_photo, photo_err = _save_student_photo(request.files.get("photo"))
+        if photo_err:
+            conn.close()
+            flash(photo_err, "danger")
+            return render_template("edit_student.html", student=dict(student))
+        if new_photo:
+            photo_path = new_photo
+
+        try:
+            conn.execute(
+                """
+                UPDATE students SET
+                    name=?, usn=?, gender=?, dob=?, blood_group=?,
+                    email=?, phone=?, address=?, city=?, state=?, pincode=?,
+                    department=?, semester=?, section=?, batch=?,
+                    father_name=?, mother_name=?, parent_phone=?,
+                    github=?, linkedin=?,
+                    class_name=?, branch=?, admission_date=?, academic_details=?, photo=?
+                WHERE id=?
+                """,
+                (
+                    name, usn, gender, dob, blood_group,
+                    email, phone, address, city, state, pincode,
+                    department, int(semester), section, batch,
+                    father_name, mother_name, parent_phone,
+                    github, linkedin,
+                    class_name, branch, admission_date, academic_details, photo_path,
+                    id,
+                ),
+            )
+            conn.commit()
+            flash(f"Student '{name}' updated successfully!", "success")
+            return redirect(url_for("student_profile", id=id))
+        except Exception as exc:
+            conn.rollback()
+            flash(f"Database error: {str(exc)}", "danger")
+        finally:
+            conn.close()
+
+    student_dict = dict(student)
+    conn.close()
+    return render_template("edit_student.html", student=student_dict)
+
+
+@app.route("/student-profile/<int:id>")
+@login_required
+def student_profile(id):
+    conn = get_db_connection()
+    row = conn.execute("SELECT * FROM students WHERE id = ?", (id,)).fetchone()
+    conn.close()
+    if not row:
+        flash("Student record not found.", "danger")
+        return redirect(url_for("students"))
+    return render_template("student_profile.html", student=dict(row))
+
+
+@app.route("/delete-student/<int:id>", methods=["POST", "GET"])
+@login_required
+def delete_student(id):
+    conn = get_db_connection()
+    row = conn.execute("SELECT name, photo FROM students WHERE id = ?", (id,)).fetchone()
+    if row:
+        conn.execute("DELETE FROM students WHERE id = ?", (id,))
+        conn.commit()
+        if row["photo"]:
+            abs_photo = os.path.join(BASE_DIR, "static", row["photo"])
+            if os.path.exists(abs_photo):
+                try:
+                    os.remove(abs_photo)
+                except OSError:
+                    pass
+        flash(f"Student '{row['name']}' deleted successfully.", "success")
+    else:
+        flash("Student not found.", "warning")
+    conn.close()
+    return redirect(url_for("students"))
+
+
+# -----------------------------------
+# Export & Report Routes (Admin Only)
+# -----------------------------------
+@app.route("/export-excel")
+@login_required
+def export_excel():
+    filters = _extract_filter_params(request.args)
+    matched = get_filtered_students(filters)
+    summary = _build_filter_summary(filters)
+    filename = "filtered_students.xlsx" if summary else "all_students.xlsx"
+    excel_io = generate_students_excel(matched, sheet_title="Students")
+    return send_file(
+        excel_io,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name=filename,
+    )
+
+
+@app.route("/export-pdf")
+@login_required
+def export_pdf():
+    filters = _extract_filter_params(request.args)
+    matched = get_filtered_students(filters)
+    summary = _build_filter_summary(filters)
+    title = "Filtered Student Records Report" if summary else "All Students Report"
+    filename = "filtered_students_report.pdf" if summary else "all_students_report.pdf"
+    pdf_io = generate_students_pdf(matched, report_title=title, filter_summary=summary)
+    return send_file(
+        pdf_io,
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=filename,
+    )
+
+
+@app.route("/export-csv")
+@login_required
+def export_csv():
+    filters = _extract_filter_params(request.args)
+    matched = get_filtered_students(filters)
+    output = io.StringIO()
+    writer = csv.writer(output)
+    keys = [
+        "id", "name", "usn", "class_name", "branch", "department",
+        "semester", "section", "batch", "admission_date", "gender", "dob",
+        "blood_group", "email", "phone", "address", "city", "state",
+        "pincode", "academic_details", "father_name", "mother_name",
+        "parent_phone", "github", "linkedin",
+    ]
+    writer.writerow([k.replace("_", " ").title() for k in keys])
+    for s in matched:
+        writer.writerow([s.get(k, "") for k in keys])
+    output.seek(0)
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=students.csv"},
+    )
+
+
+@app.route("/download-pdf/<int:id>")
+@login_required
+def download_pdf(id):
+    conn = get_db_connection()
+    row = conn.execute("SELECT * FROM students WHERE id = ?", (id,)).fetchone()
+    conn.close()
+    if not row:
+        flash("Student not found.", "danger")
+        return redirect(url_for("students"))
+
+    student = dict(row)
+    photo_abs = None
+    if student.get("photo"):
+        candidate = os.path.join(BASE_DIR, "static", student["photo"])
+        if os.path.exists(candidate):
+            photo_abs = candidate
+
+    pdf_io = generate_single_student_pdf(student, photo_abs_path=photo_abs)
+    safe_usn = secure_filename(student["usn"]) or f"student_{id}"
+    return send_file(
+        pdf_io,
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=f"{safe_usn}_Report.pdf",
+    )
+
+
+@app.route("/download-excel/<int:id>")
+@login_required
+def download_excel(id):
+    conn = get_db_connection()
+    row = conn.execute("SELECT * FROM students WHERE id = ?", (id,)).fetchone()
+    conn.close()
+    if not row:
+        flash("Student not found.", "danger")
+        return redirect(url_for("students"))
+
+    student = dict(row)
+    excel_io = generate_single_student_excel(student)
+    safe_usn = secure_filename(student["usn"]) or f"student_{id}"
+    return send_file(
+        excel_io,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name=f"{safe_usn}_Report.xlsx",
+    )
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    debug_mode = os.environ.get("FLASK_DEBUG", "1") == "1"
+    app.run(host="0.0.0.0", port=port, debug=debug_mode)

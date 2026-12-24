@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Smart & Voice Search - Student Information System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card stat-card p-4 mb-4" id="voice">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="fw-bold mb-1"><i class="bi bi-stars text-primary me-2"></i>AI Smart &amp; Voice Student Search</h3>
+                <p class="text-muted small mb-0">
+                    Search by Name, Roll Number/USN, Mobile, Email, Class, Branch, or Department &mdash; supports spelling mistakes &amp; English/Marathi voice commands.
+                </p>
+            </div>
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                <i class="bi bi-cpu me-1"></i> Offline Faster-Whisper + RapidFuzz
+            </span>
+        </div>
+
+        <form id="smartSearchForm" class="row g-2 align-items-center">
+            <div class="col-md-7">
+                <div class="input-group input-group-lg">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="text" id="smartSearchInput" class="form-control" value="{{ query }}"
+                           placeholder="Search by Student Name, Roll Number, Mobile, Email, Branch...">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <select id="smartVoiceLang" class="form-select form-select-lg">
+                    <option value="auto">Auto (EN/MR)</option>
+                    <option value="en">English</option>
+                    <option value="mr">Marathi</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="button" id="smartMicBtn" class="btn btn-outline-danger btn-lg px-3" title="Voice Search">
+                    <i class="bi bi-mic-fill"></i>
+                </button>
+                <button type="submit" class="btn btn-primary btn-lg flex-fill fw-semibold">
+                    Search
+                </button>
+            </div>
+        </form>
+
+        <div id="smartVoiceStatus" class="d-none mt-2"></div>
+    </div>
+
+    <!-- Groq AI Student Assistant Card -->
+    <div class="card gd-panel p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+            <div>
+                <h5 class="fw-bold mb-0"><i class="bi bi-robot me-2" style="color: var(--gd-teal);"></i>Ask AI Student Assistant</h5>
+                <small class="text-muted">Powered by Groq (<code>openai/gpt-oss-120b</code>) using live student database records</small>
+            </div>
+        </div>
+        <form id="aiAssistantForm" class="d-flex gap-2 mt-2">
+            <input type="text" id="aiQuestionInput" class="form-control"
+                   placeholder="e.g. How many AIML students are from Pune? Or list final year CSE students...">
+            <button type="submit" id="aiAskBtn" class="btn btn-primary px-4 fw-semibold">
+                <i class="bi bi-send me-1"></i> Ask AI
+            </button>
+        </form>
+        <div id="aiAnswerBox" class="d-none mt-3 p-3 rounded border" style="background: var(--gd-inner);"></div>
+    </div>
+
+    <div id="smartResultsContainer">
+        {% if query %}
+            <h5 class="fw-bold mb-3">Search Results for "{{ query }}" ({{ results|length }})</h5>
+            {% if results %}
+            <div class="row g-3">
+                {% for s in results %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card stat-card p-3 h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h6 class="fw-bold mb-0">{{ s.name }}</h6>
+                                <small class="text-primary fw-semibold">{{ s.usn }}</small>
+                            </div>
+                            <span class="badge bg-primary-subtle text-primary">{{ s.department }}</span>
+                        </div>
+                        <div class="small text-muted mb-3">
+                            <div>Class: {{ s.class_name or '-' }} | Branch: {{ s.branch or '-' }}</div>
+                            <div>Mobile: {{ s.phone }}</div>
+                            <div>Email: {{ s.email }}</div>
+                        </div>
+                        <a href="/student-profile/{{ s.id }}" class="btn btn-sm btn-outline-primary mt-auto">View Full Profile</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="alert alert-warning">No student found matching "{{ query }}".</div>
+            {% endif %}
+        {% else %}
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-mic fs-1 d-block mb-2 text-primary opacity-50"></i>
+                <p class="mb-0">Type a query above or click the microphone button to search using English or Marathi voice.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("smartSearchForm");
+    const input = document.getElementById("smartSearchInput");
+    const container = document.getElementById("smartResultsContainer");
+
+    function renderSmartResults(query, results) {
+        if (!results.length) {
+            container.innerHTML = `<div class="alert alert-warning"><i class="bi bi-exclamation-circle me-2"></i>No student found matching "<strong>${query}</strong>".</div>`;
+            return;
+        }
+        container.innerHTML = `
+            <h5 class="fw-bold mb-3">Search Results (${results.length})</h5>
+            <div class="row g-3">
+                ${results.map(s => `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card stat-card p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h6 class="fw-bold mb-0">${s.name}</h6>
+                                    <small class="text-primary fw-semibold">${s.usn}</small>
+                                </div>
+                                <span class="badge bg-primary-subtle text-primary">${s.department}</span>
+                            </div>
+                            <div class="small text-muted mb-3">
+                                <div>Class: ${s.class_name || '-'} | Branch: ${s.branch || '-'}</div>
+                                <div>Mobile: ${s.phone}</div>
+                                <div>Email: ${s.email}</div>
+                            </div>
+                            <a href="/student-profile/${s.id}" class="btn btn-sm btn-outline-primary mt-auto">View Full Profile</a>
+                        </div>
+                    </div>
+                `).join("")}
+            </div>`;
+    }
+
+    async function doSearch(q) {
+        const resp = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        const data = await resp.json();
+        renderSmartResults(q, data.results || []);
+    }
+
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        doSearch(input.value.trim());
+    });
+
+    window.initVoiceSearch({
+        micBtnId: "smartMicBtn",
+        searchInputId: "smartSearchInput",
+        langSelectId: "smartVoiceLang",
+        statusBoxId: "smartVoiceStatus",
+        onResults: function (data) {
+            renderSmartResults(data.recognized_text, data.results || []);
+        }
+    });
+
+    const aiForm = document.getElementById("aiAssistantForm");
+    const aiInput = document.getElementById("aiQuestionInput");
+    const aiBtn = document.getElementById("aiAskBtn");
+    const aiBox = document.getElementById("aiAnswerBox");
+
+    if (aiForm) {
+        aiForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const q = aiInput.value.trim();
+            if (!q) return;
+            aiBtn.disabled = true;
+            aiBox.classList.remove("d-none");
+            aiBox.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Thinking with Groq AI...';
+            try {
+                const resp = await fetch("/api/ai-assistant", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question: q })
+                });
+                const data = await resp.json();
+                if (data.ok) {
+                    aiBox.innerHTML = `<div class="small text-muted mb-1">Model: ${data.model}</div><div style="white-space: pre-wrap;">${data.answer}</div>`;
+                } else {
+                    aiBox.innerHTML = `<span class="text-danger">${data.error || "AI request failed."}</span>`;
+                }
+            } catch (err) {
+                aiBox.innerHTML = `<span class="text-danger">Network error: ${err.message}</span>`;
+            } finally {
+                aiBtn.disabled = false;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

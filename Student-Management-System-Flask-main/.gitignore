@@ -1,0 +1,22 @@
+# Environment & secrets
+.env
+*.env
+
+# Python / venv artifacts
+__pycache__/
+*.py[cod]
+*.pyd
+venv/
+.venv/
+python.exe
+pythonw.exe
+flask.exe
+normalizer.exe
+activate*
+deactivate.bat
+pyvenv.cfg
+settings.json
+
+# Uploaded student photos
+static/uploads/photos/*
+!static/uploads/photos/.gitkeep

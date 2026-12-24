@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Home - Smart AI Based Student Information and Search System{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Hero Section -->
+    <div class="hero-section text-center mb-4">
+        <span class="badge rounded-pill px-3 py-2 mb-3 fw-bold" style="background: var(--gd-primary); color: var(--gd-primary-ink);">
+            Search &bull; Explore &bull; Connect
+        </span>
+        <h1 class="display-5 fw-bold mb-2" style="letter-spacing: -0.04em;">
+            Welcome to Smart AI Based Student Information and Search System
+        </h1>
+        <p class="lead text-muted mb-4">
+            Find Student Details with Ease &ndash; Text or Voice!
+        </p>
+
+        <!-- Unified Smart Text + Voice Search Bar -->
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                <form id="homeSearchForm" class="search-pill-box d-flex align-items-center gap-2">
+                    <i class="bi bi-search text-muted ms-2 fs-5"></i>
+                    <input
+                        type="text"
+                        id="homeSearchInput"
+                        class="form-control border-0 bg-transparent fs-6"
+                        placeholder="Search by Student Name or Roll Number"
+                        autocomplete="off">
+
+                    <select id="homeVoiceLang" class="form-select border-0 rounded-pill w-auto small" title="Voice Language">
+                        <option value="auto">Auto (EN/MR)</option>
+                        <option value="en">English</option>
+                        <option value="mr">Marathi (मराठी)</option>
+                    </select>
+
+                    <button type="button" id="homeMicBtn" class="btn btn-outline-danger rounded-circle" title="Click or Speak">
+                        <i class="bi bi-mic-fill"></i>
+                    </button>
+
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                        Search
+                    </button>
+                </form>
+
+                <div class="d-flex justify-content-center gap-4 mt-3 small text-muted">
+                    <span><i class="bi bi-keyboard me-1"></i> Type to Search</span>
+                    <span><i class="bi bi-mic-fill me-1"></i> Click or Speak (English / Marathi)</span>
+                </div>
+
+                <div id="homeVoiceStatus" class="d-none text-start mt-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Search Results Container -->
+    <div id="homeSearchResultsWrap" class="mb-4 d-none">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0"><i class="bi bi-stars me-2"></i>Matching Students</h4>
+            <span id="homeResultsCount" class="badge rounded-pill" style="background: var(--gd-primary); color: var(--gd-primary-ink);"></span>
+        </div>
+        <div id="homeSearchResults" class="row g-3"></div>
+    </div>
+
+    <!-- Dashboard Shortcuts -->
+    <div class="mb-3 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">Quick Access Shortcuts</h5>
+        <span class="text-muted small fw-semibold">{{ total_students }} Students &bull; {{ total_departments }} Departments</span>
+    </div>
+    <div class="row g-3">
+        <div class="col-md-4 col-lg">
+            <a href="/students" class="shortcut-card p-4 text-center h-100">
+                <i class="bi bi-people-fill fs-1 mb-2 d-block" style="color: var(--gd-teal);"></i>
+                <h6 class="fw-bold">View Students</h6>
+                <p class="text-muted small mb-0">Browse, filter &amp; manage student records</p>
+            </a>
+        </div>
+        <div class="col-md-4 col-lg">
+            <a href="/search" class="shortcut-card p-4 text-center h-100">
+                <i class="bi bi-search-heart fs-1 mb-2 d-block" style="color: var(--gd-ochre);"></i>
+                <h6 class="fw-bold">Smart Search</h6>
+                <p class="text-muted small mb-0">AI fuzzy search with typo tolerance</p>
+            </a>
+        </div>
+        <div class="col-md-4 col-lg">
+            <a href="/search#voice" class="shortcut-card p-4 text-center h-100">
+                <i class="bi bi-mic-fill fs-1 mb-2 d-block" style="color: var(--gd-coral);"></i>
+                <h6 class="fw-bold">Voice Search</h6>
+                <p class="text-muted small mb-0">Offline English &amp; Marathi voice lookup</p>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg">
+            <a href="/analytics" class="shortcut-card p-4 text-center h-100">
+                <i class="bi bi-bar-chart-fill fs-1 mb-2 d-block" style="color: var(--gd-teal);"></i>
+                <h6 class="fw-bold">Analytics</h6>
+                <p class="text-muted small mb-0">Interactive charts &amp; distribution stats</p>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg">
+            <a href="/students#reports" class="shortcut-card p-4 text-center h-100">
+                <i class="bi bi-file-earmark-bar-graph-fill fs-1 mb-2 d-block" style="color: var(--gd-coral);"></i>
+                <h6 class="fw-bold">Reports</h6>
+                <p class="text-muted small mb-0">Download Excel &amp; PDF reports</p>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("homeSearchForm");
+    const input = document.getElementById("homeSearchInput");
+    const wrap = document.getElementById("homeSearchResultsWrap");
+    const container = document.getElementById("homeSearchResults");
+    const countBadge = document.getElementById("homeResultsCount");
+
+    function renderResults(results) {
+        wrap.classList.remove("d-none");
+        countBadge.textContent = `${results.length} found`;
+        if (!results.length) {
+            container.innerHTML = `
+                <div class="col-12">
+                    <div class="alert alert-warning mb-0">
+                        <i class="bi bi-info-circle me-2"></i>No matching student found. Try a different name, roll number, or branch.
+                    </div>
+                </div>`;
+            return;
+        }
+        container.innerHTML = results.map(s => `
+            <div class="col-md-6 col-lg-4">
+                <div class="card gd-panel h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h6 class="fw-bold mb-0">${s.name}</h6>
+                            <small class="fw-semibold" style="color: var(--gd-teal);">${s.usn}</small>
+                        </div>
+                        <span class="badge bg-dark bg-opacity-10 text-body border">${s.department}</span>
+                    </div>
+                    <div class="small text-muted mb-3">
+                        <div><i class="bi bi-mortarboard me-1"></i>${s.class_name || '-'} &bull; ${s.branch || '-'}</div>
+                        <div><i class="bi bi-telephone me-1"></i>${s.phone}</div>
+                        <div><i class="bi bi-envelope me-1"></i>${s.email}</div>
+                    </div>
+                    <div class="mt-auto d-flex gap-2">
+                        <a href="/student-profile/${s.id}" class="btn btn-sm btn-primary flex-fill">
+                            <i class="bi bi-person-vcard me-1"></i>View Profile
+                        </a>
+                    </div>
+                </div>
+            </div>
+        `).join("");
+    }
+
+    async function runTextSearch(query) {
+        const resp = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+        const data = await resp.json();
+        renderResults(data.results || []);
+    }
+
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        runTextSearch(input.value.trim());
+    });
+
+    let debounceTimer = null;
+    input.addEventListener("input", function () {
+        clearTimeout(debounceTimer);
+        const val = input.value.trim();
+        if (val.length >= 2) {
+            debounceTimer = setTimeout(() => runTextSearch(val), 250);
+        } else if (val.length === 0) {
+            wrap.classList.add("d-none");
+        }
+    });
+
+    window.initVoiceSearch({
+        micBtnId: "homeMicBtn",
+        searchInputId: "homeSearchInput",
+        langSelectId: "homeVoiceLang",
+        statusBoxId: "homeVoiceStatus",
+        onResults: function (data) {
+            renderResults(data.results || []);
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Students - Smart AI Student System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header & Export Actions -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print" id="reports">
+        <div>
+            <h2 class="fw-bold mb-1">Students Directory</h2>
+            <p class="text-muted small mb-0">Showing {{ students|length }} of {{ total_students }} matching student(s)</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/add-student" class="btn btn-primary">
+                <i class="bi bi-person-plus me-1"></i> Add Student
+            </a>
+            <a href="/export-excel?{{ request.query_string.decode('utf-8') }}" class="btn btn-success">
+                <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+            </a>
+            <a href="/export-pdf?{{ request.query_string.decode('utf-8') }}" class="btn btn-danger">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Report
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-outline-secondary">
+                <i class="bi bi-printer me-1"></i> Print All
+            </button>
+        </div>
+    </div>
+
+    <!-- Print-only header -->
+    <div class="d-none d-print-block text-center mb-3">
+        <h3>Smart AI Based Student Information and Search System</h3>
+        <p class="mb-0">Student Directory Report (Total: {{ total_students }})</p>
+    </div>
+
+    <!-- Smart Search + Filters Card -->
+    <div class="card stat-card p-3 mb-4 no-print">
+        <form id="studentsFilterForm" method="GET" action="/students" class="row g-2 align-items-end">
+            <div class="col-lg-4">
+                <label class="form-label small fw-semibold mb-1">Smart Text / Voice Search</label>
+                <div class="input-group">
+                    <input type="text" id="studentsSearchInput" name="search" class="form-control"
+                           value="{{ filters.search }}" placeholder="Name, Roll No, Mobile, Email, Branch...">
+                    <select id="studentsVoiceLang" class="form-select flex-grow-0" style="width: 95px;">
+                        <option value="auto">Auto</option>
+                        <option value="en">EN</option>
+                        <option value="mr">MR</option>
+                    </select>
+                    <button type="button" id="studentsMicBtn" class="btn btn-outline-danger" title="Voice Search">
+                        <i class="bi bi-mic-fill"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">Class</label>
+                <select name="class_name" class="form-select">
+                    <option value="">All Classes</option>
+                    {% for c in filter_options.classes %}
+                    <option value="{{ c }}" {% if filters.class_name == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">Branch</label>
+                <select name="branch" class="form-select">
+                    <option value="">All Branches</option>
+                    {% for b in filter_options.branches %}
+                    <option value="{{ b }}" {% if filters.branch == b %}selected{% endif %}>{{ b }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">Department</label>
+                <select name="department" class="form-select">
+                    <option value="">All Depts</option>
+                    {% for d in filter_options.departments %}
+                    <option value="{{ d }}" {% if filters.department == d %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">Gender</label>
+                <select name="gender" class="form-select">
+                    <option value="">All Genders</option>
+                    {% for g in filter_options.genders %}
+                    <option value="{{ g }}" {% if filters.gender == g %}selected{% endif %}>{{ g }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">Admission Year</label>
+                <select name="admission_year" class="form-select">
+                    <option value="">All Years</option>
+                    {% for y in filter_options.admission_years %}
+                    <option value="{{ y }}" {% if filters.admission_year == y %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">Sort By</label>
+                <select name="sort" class="form-select">
+                    <option value="">Default</option>
+                    <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Name (A-Z)</option>
+                    <option value="semester" {% if filters.sort == 'semester' %}selected{% endif %}>Semester</option>
+                    <option value="department" {% if filters.sort == 'department' %}selected{% endif %}>Department</option>
+                    <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Recently Added</option>
+                </select>
+            </div>
+
+            <div class="col-md-6 col-lg-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">
+                    <i class="bi bi-funnel me-1"></i> Apply Search &amp; Filters
+                </button>
+                <a href="/students" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+        <div id="studentsVoiceStatus" class="d-none mt-2"></div>
+    </div>
+
+    <!-- Students Table -->
+    <div class="card stat-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>Student</th>
+                        <th>Roll No / USN</th>
+                        <th>Class</th>
+                        <th>Branch / Dept</th>
+                        <th>Sem / Sec</th>
+                        <th>Mobile</th>
+                        <th class="no-print text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if students %}
+                        {% for s in students %}
+                        <tr>
+                            <td>{{ (page - 1) * per_page + loop.index }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if s.photo %}
+                                    <img src="{{ url_for('static', filename=s.photo) }}" class="table-avatar" alt="{{ s.name }}">
+                                    {% else %}
+                                    <img src="{{ url_for('static', filename='images/default-avatar.svg') }}" class="table-avatar" alt="Avatar">
+                                    {% endif %}
+                                    <div>
+                                        <div class="fw-semibold">{{ s.name }}</div>
+                                        <div class="small text-muted">{{ s.email }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ s.usn }}</span></td>
+                            <td>{{ s.class_name or '-' }}</td>
+                            <td>
+                                <div>{{ s.branch or s.department }}</div>
+                                <small class="text-muted">{{ s.department }}</small>
+                            </td>
+                            <td>Sem {{ s.semester }} &bull; {{ s.section }}</td>
+                            <td>{{ s.phone }}</td>
+                            <td class="no-print text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="/student-profile/{{ s.id }}" class="btn btn-outline-primary" title="View Profile">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="/edit-student/{{ s.id }}" class="btn btn-outline-secondary" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="/download-pdf/{{ s.id }}" class="btn btn-outline-danger" title="Download PDF Report">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                    <a href="/download-excel/{{ s.id }}" class="btn btn-outline-success" title="Download Excel Report">
+                                        <i class="bi bi-file-earmark-excel"></i>
+                                    </a>
+                                    <a href="/delete-student/{{ s.id }}"
+                                       class="btn btn-outline-dark"
+                                       title="Delete"
+                                       onclick="return confirm('Are you sure you want to delete {{ s.name }} ({{ s.usn }})?');">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-search fs-2 d-block mb-2"></i>
+                                No students found matching your search or filter criteria.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <nav class="mt-4 no-print" aria-label="Student pagination">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('students', page=page-1, search=filters.search, department=filters.department, branch=filters.branch, class_name=filters.class_name, gender=filters.gender, admission_year=filters.admission_year, sort=filters.sort) }}">Previous</a>
+            </li>
+            {% for p in range(1, total_pages + 1) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('students', page=p, search=filters.search, department=filters.department, branch=filters.branch, class_name=filters.class_name, gender=filters.gender, admission_year=filters.admission_year, sort=filters.sort) }}">{{ p }}</a>
+            </li>
+            {% endfor %}
+            <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('students', page=page+1, search=filters.search, department=filters.department, branch=filters.branch, class_name=filters.class_name, gender=filters.gender, admission_year=filters.admission_year, sort=filters.sort) }}">Next</a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("studentsFilterForm");
+    window.initVoiceSearch({
+        micBtnId: "studentsMicBtn",
+        searchInputId: "studentsSearchInput",
+        langSelectId: "studentsVoiceLang",
+        statusBoxId: "studentsVoiceStatus",
+        onResults: function () {
+            form.submit();
+        }
+    });
+});
+</script>
+{% endblock %}
