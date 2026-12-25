@@ -34,11 +34,19 @@
             </div>
         </a>
 
+        {% if session.get('admin_id') %}
         <a href="/search" class="gd-ask" aria-label="Search students by text or voice">
             <span class="gd-orb" aria-hidden="true"></span>
             <span class="gd-prompt">Search by Student Name, Roll No, or Voice...</span>
             <i class="bi bi-search ms-auto small opacity-75"></i>
         </a>
+        {% else %}
+        <a href="/login" class="gd-ask" aria-label="Admin login required">
+            <span class="gd-orb" aria-hidden="true"></span>
+            <span class="gd-prompt">Admin Login Required to Search Students</span>
+            <i class="bi bi-shield-lock ms-auto small opacity-75"></i>
+        </a>
+        {% endif %}
 
         <div class="gd-top-actions">
             <a href="/about" class="gd-icon-button d-none d-md-inline-grid" title="About"><i class="bi bi-info-circle"></i></a>
@@ -60,6 +68,7 @@
 
     <!-- Main Frosted Stage + Floating Docks -->
     <div class="gd-stage-wrap">
+        {% if session.get('admin_id') %}
         <nav class="gd-dock gd-dock-side no-print" aria-label="Workspace shortcuts">
             <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>
                 <i class="bi bi-house-door"></i>
@@ -86,6 +95,7 @@
                 <span class="gd-dock-tip">Add Student</span>
             </a>
         </nav>
+        {% endif %}
 
         <main class="gd-stage">
             {% with messages = get_flashed_messages(with_categories=true) %}
@@ -103,6 +113,7 @@
         </main>
 
         <!-- Mobile Bottom Dock -->
+        {% if session.get('admin_id') %}
         <nav class="gd-dock gd-dock-bottom no-print" aria-label="Mobile workspace navigation">
             <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>
                 <i class="bi bi-house-door"></i><span>Home</span>
@@ -120,6 +131,7 @@
                 <i class="bi bi-bar-chart-line"></i><span>Analytics</span>
             </a>
         </nav>
+        {% endif %}
     </div>
 
     <footer class="gd-footer no-print">

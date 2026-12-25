@@ -213,6 +213,7 @@ def home():
 
 
 @app.route("/search")
+@login_required
 def search_page():
     q = request.args.get("q", "").strip()
     results = []
@@ -225,6 +226,7 @@ def search_page():
 
 
 @app.route("/api/search")
+@login_required
 def api_search():
     q = request.args.get("q", "").strip()
     conn = get_db_connection()
@@ -252,6 +254,7 @@ def api_search():
 
 
 @app.route("/api/voice-search", methods=["POST"])
+@login_required
 def api_voice_search():
     if "audio" not in request.files:
         return jsonify({"error": "No audio file received. Please check microphone permissions."}), 400
@@ -308,6 +311,7 @@ def api_voice_search():
 
 
 @app.route("/api/ai-assistant", methods=["POST"])
+@login_required
 def api_ai_assistant():
     payload = request.get_json(silent=True) or {}
     question = (payload.get("question") or "").strip()

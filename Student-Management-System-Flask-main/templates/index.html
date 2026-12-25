@@ -15,7 +15,8 @@
             Find Student Details with Ease &ndash; Text or Voice!
         </p>
 
-        <!-- Unified Smart Text + Voice Search Bar -->
+        <!-- Unified Smart Text + Voice Search Bar (Admin Only) -->
+        {% if session.get('admin_id') %}
         <div class="row justify-content-center">
             <div class="col-lg-9">
                 <form id="homeSearchForm" class="search-pill-box d-flex align-items-center gap-2">
@@ -50,6 +51,13 @@
                 <div id="homeVoiceStatus" class="d-none text-start mt-2"></div>
             </div>
         </div>
+        {% else %}
+        <div class="mt-3">
+            <a href="/login" class="btn btn-primary btn-lg rounded-pill px-5 fw-semibold">
+                <i class="bi bi-shield-lock me-2"></i>Admin Login to Search &amp; Manage Students
+            </a>
+        </div>
+        {% endif %}
     </div>
 
     <!-- Live Search Results Container -->
