@@ -91,9 +91,10 @@
 .idcl-pillars i{ width:16px; height:2px; background:var(--idcl-card-ink); margin-top:2px; }
 .idcl-photo{
   position:relative; width:100%; height:106px; border-radius:10px;
-  background:#12151c; overflow:hidden; margin-bottom:10px; flex-shrink:0;
+  background:radial-gradient(circle at 50% 35%, #1e3a5f, #12151c 80%);
+  overflow:hidden; margin-bottom:10px; flex-shrink:0;
   display:flex; align-items:center; justify-content:center;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08), inset 0 2px 6px rgba(0,0,0,.12);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12), inset 0 2px 6px rgba(0,0,0,.35);
 }
 .idcl-photo img{ width:100%; height:100%; object-fit:cover; }
 .idcl-verified{
@@ -143,7 +144,7 @@
 .idcl-hint.idcl-hint-hidden{ opacity:0; }
 
 @media (min-width: 992px) {
-  .student-info-col { padding-right: 260px; }
+  .student-info-col { padding-right: 300px; }
 }
 @media (max-width: 991px) {
   .idcl-root { display: none; }
@@ -249,7 +250,7 @@
 
                     <div class="idcl-header">
                         <div class="idcl-brand">
-                            <img src="{{ url_for('static', filename='images/shreeyash_logo.svg') }}" alt="Shreeyash Logo" class="idcl-brand-logo">
+                            <img src="{{ url_for('static', filename='images/shreeyash_logo.png') }}" alt="Shreeyash Logo" class="idcl-brand-logo">
                             <div class="idcl-brand-text">
                                 <b>SHREEYASH</b>
                                 <small>Polytechnic Campus</small>
@@ -267,7 +268,7 @@
                         {% if student.photo %}
                         <img src="{{ url_for('static', filename=student.photo) }}" alt="{{ student.name }}">
                         {% else %}
-                        <img src="{{ url_for('static', filename='images/shreeyash_logo.svg') }}" alt="Shreeyash Logo" style="object-fit:contain;padding:12px;background:#faf7f1;">
+                        <img src="{{ url_for('static', filename='images/shreeyash_logo.png') }}" alt="Shreeyash Logo" style="width:74px;height:80px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45));">
                         {% endif %}
                         <span class="idcl-verified" title="Verified Student">
                             <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -369,7 +370,7 @@
         const rect = scene.getBoundingClientRect();
         canvas.width = rect.width;
         canvas.height = rect.height;
-        anchor.x = rect.width - 155;
+        anchor.x = rect.width - 145;
         rail.style.left = anchor.x + "px";
         rail.style.top = (anchor.y - 3) + "px";
     }
