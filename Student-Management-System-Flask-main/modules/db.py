@@ -7,8 +7,83 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATABASE_PATH = os.path.join(BASE_DIR, "database", "students.db")
 
 
+class _CompatRow(dict):
+    """Dict-like row supporting both string column keys and integer positional indexing."""
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return list(self.values())[key]
+        return super().__getitem__(key)
+
+
+class _PgCursorWrapper:
+    """Wrap psycopg2 RealDictCursor to return _CompatRow objects."""
+
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def fetchone(self):
+        row = self._cursor.fetchone()
+        return _CompatRow(row) if row is not None else None
+
+    def fetchall(self):
+        return [_CompatRow(r) for r in self._cursor.fetchall()]
+
+    def __getattr__(self, name):
+        return getattr(self._cursor, name)
+
+
+class _PgConnectionWrapper:
+    """Provide sqlite3-compatible execute/executemany/commit/rollback/close over psycopg2."""
+
+    def __init__(self, pg_conn):
+        self._conn = pg_conn
+        self.is_postgres = True
+
+    def _convert_sql(self, sql: str) -> str:
+        return sql.replace("?", "%s")
+
+    def execute(self, sql: str, params=()):
+        from psycopg2.extras import RealDictCursor
+        cur = self._conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute(self._convert_sql(sql), params)
+        return _PgCursorWrapper(cur)
+
+    def executemany(self, sql: str, seq_of_params):
+        cur = self._conn.cursor()
+        cur.executemany(self._convert_sql(sql), seq_of_params)
+        return cur
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
+    def close(self):
+        self._conn.close()
+
+
+def _get_database_url() -> str:
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    return url
+
+
+def is_postgres_enabled() -> bool:
+    url = _get_database_url()
+    return url.startswith("postgresql://")
+
+
 def get_db_connection():
-    """Return a SQLite connection with Row factory and foreign keys enabled."""
+    """Return a PostgreSQL connection if DATABASE_URL is set, otherwise local SQLite."""
+    db_url = _get_database_url()
+    if db_url.startswith("postgresql://"):
+        import psycopg2
+        pg_conn = psycopg2.connect(db_url)
+        return _PgConnectionWrapper(pg_conn)
+
     os.makedirs(os.path.dirname(DATABASE_PATH), exist_ok=True)
     conn = sqlite3.connect(DATABASE_PATH)
     conn.row_factory = sqlite3.Row
@@ -19,12 +94,12 @@ def get_db_connection():
 def init_db():
     """Initialize database tables, run non-destructive migrations, and seed initial data if empty."""
     conn = get_db_connection()
-    cursor = conn.cursor()
+    pg = getattr(conn, "is_postgres", False)
+    pk_def = "SERIAL PRIMARY KEY" if pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
 
-    # Preserve existing students table structure
-    cursor.execute("""
+    conn.execute(f"""
     CREATE TABLE IF NOT EXISTS students(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id {pk_def},
         name TEXT NOT NULL,
         usn TEXT UNIQUE NOT NULL,
         gender TEXT NOT NULL,
@@ -44,14 +119,30 @@ def init_db():
         mother_name TEXT NOT NULL,
         parent_phone TEXT NOT NULL,
         github TEXT,
-        linkedin TEXT
+        linkedin TEXT,
+        class_name TEXT DEFAULT '',
+        branch TEXT DEFAULT '',
+        admission_date TEXT DEFAULT '',
+        academic_details TEXT DEFAULT '',
+        photo TEXT DEFAULT '',
+        created_at TEXT DEFAULT ''
     )
     """)
 
-    # Non-destructive column migrations for new features
-    existing_cols = {
-        row["name"] for row in cursor.execute("PRAGMA table_info(students)").fetchall()
-    }
+    # Non-destructive column migrations for existing tables
+    if pg:
+        existing_cols = {
+            row["column_name"]
+            for row in conn.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'students'"
+            ).fetchall()
+        }
+    else:
+        existing_cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(students)").fetchall()
+        }
+
     new_columns = {
         "class_name": "TEXT DEFAULT ''",
         "branch": "TEXT DEFAULT ''",
@@ -62,12 +153,11 @@ def init_db():
     }
     for col_name, col_def in new_columns.items():
         if col_name not in existing_cols:
-            cursor.execute(f"ALTER TABLE students ADD COLUMN {col_name} {col_def}")
+            conn.execute(f"ALTER TABLE students ADD COLUMN {col_name} {col_def}")
 
-    # Admins table for secure authentication
-    cursor.execute("""
+    conn.execute(f"""
     CREATE TABLE IF NOT EXISTS admins(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id {pk_def},
         username TEXT UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
         full_name TEXT NOT NULL DEFAULT 'Administrator',
@@ -75,10 +165,9 @@ def init_db():
     )
     """)
 
-    # Seed default admin if none exists
-    admin_count = cursor.execute("SELECT COUNT(*) FROM admins").fetchone()[0]
+    admin_count = conn.execute("SELECT COUNT(*) FROM admins").fetchone()[0]
     if admin_count == 0:
-        cursor.execute(
+        conn.execute(
             "INSERT INTO admins (username, password_hash, full_name, created_at) VALUES (?, ?, ?, ?)",
             (
                 "admin",
@@ -88,16 +177,15 @@ def init_db():
             ),
         )
 
-    # Seed 35 realistic student records ONLY if students table is currently empty
-    student_count = cursor.execute("SELECT COUNT(*) FROM students").fetchone()[0]
+    student_count = conn.execute("SELECT COUNT(*) FROM students").fetchone()[0]
     if student_count == 0:
-        _seed_sample_students(cursor)
+        _seed_sample_students(conn)
 
     conn.commit()
     conn.close()
 
 
-def _seed_sample_students(cursor):
+def _seed_sample_students(conn):
     """Populate 35 realistic student records across classes, branches, and departments."""
     sample_students = [
         ("Aarav Deshmukh", "1SV23AI001", "Male", "2005-03-14", "O+", "aarav.deshmukh@college.edu", "9823011001", "12 MG Road, Shivajinagar", "Pune", "Maharashtra", "411005", "AIML", 5, "A", "2023-2027", "Rajesh Deshmukh", "Sunita Deshmukh", "9823011901", "https://github.com/aaravd", "https://linkedin.com/in/aaravd", "TE-AIML", "Artificial Intelligence & ML", "2023-08-10", "CGPA: 8.9 | Active AI Club Member"),
@@ -137,7 +225,7 @@ def _seed_sample_students(cursor):
         ("Anjali Deshmukh", "1SV23AI035", "Female", "2005-12-10", "AB+", "anjali.deshmukh@college.edu", "9823011035", "30 Amravati Camp", "Amravati", "Maharashtra", "444602", "AIML", 6, "A", "2023-2027", "Ravindra Deshmukh", "Smita Deshmukh", "9823011935", "https://github.com/anjalid", "https://linkedin.com/in/anjalid", "TE-AIML", "Artificial Intelligence & ML", "2023-08-12", "CGPA: 9.0 | Generative AI"),
     ]
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    cursor.executemany(
+    conn.executemany(
         """
         INSERT INTO students (
             name, usn, gender, dob, blood_group,
