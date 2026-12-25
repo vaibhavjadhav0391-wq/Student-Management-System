@@ -1,159 +1,60 @@
 {% extends "base.html" %}
-{% block title %}{{ student.name }} - My Student ID Card{% endblock %}
+{% block title %}{{ student.name }} - My Profile{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Caveat:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap">
 <style>
-.idcl-root{
-  --idcl-accent:#09644f;
-  --idcl-accent-dim:#08443a;
-  --idcl-card:#faf7f1;
-  --idcl-card-2:#efeadf;
-  --idcl-card-ink:#15171d;
-  --idcl-card-soft:#666c78;
-  --idcl-card-line:#e1dbcb;
-  --idcl-font-display:'Archivo','Arial Narrow',sans-serif;
-  --idcl-font-mono:'JetBrains Mono','Consolas',monospace;
-  --idcl-font-script:'Caveat',cursive;
-  font-family:'Work Sans',system-ui,sans-serif;
+.lyd-modal-content {
+    background: rgba(18, 17, 16, 0.92);
+    border: 1px solid rgba(181, 154, 108, 0.35);
+    border-radius: 24px;
+    backdrop-filter: blur(18px);
+    overflow: hidden;
 }
-.idcl-root *{ box-sizing:border-box; }
-.idcl-stage{
-  position:fixed;
-  inset:0;
-  z-index:60;
-  pointer-events:none;
-  overflow:visible;
+.lyd-stage {
+    position: relative;
+    width: 100%;
+    height: 76vh;
+    min-height: 540px;
+    overflow: hidden;
+    user-select: none;
 }
-.idcl-rope{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.idcl-rail{
-  position:absolute; top:0; width:64px; height:6px;
-  transform:translateX(-50%);
-  background:linear-gradient(180deg, #3a4150, #21252f);
-  border-radius:0 0 4px 4px;
-  box-shadow:0 2px 6px rgba(0,0,0,.5);
-  pointer-events:none;
+.lyd-flip-btn {
+    position: absolute;
+    right: 16px;
+    top: 16px;
+    z-index: 15;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(181, 154, 108, 0.45);
+    background: rgba(20, 19, 18, 0.85);
+    color: #e8dfcc;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    backdrop-filter: blur(8px);
 }
-.idcl-card{
-  position:absolute;
-  width:clamp(210px, 60vw, 246px);
-  aspect-ratio: 236 / 460;
-  perspective:1400px;
-  cursor:grab; touch-action:none; user-select:none;
-  transform-origin:top center;
-  pointer-events:auto;
+.lyd-flip-btn:hover {
+    background: #2b2825;
 }
-.idcl-card:active{ cursor:grabbing; }
-.idcl-flipper{ position:relative; width:100%; height:100%; transform-style:preserve-3d; }
-.idcl-face{
-  position:absolute; inset:0; border-radius:18px;
-  padding:15px 15px 13px;
-  display:flex; flex-direction:column;
-  backface-visibility:hidden;
-  box-shadow:
-    0 32px 60px -16px rgba(0,0,0,.55),
-    0 10px 20px -8px rgba(0,0,0,.35),
-    inset 0 1px 0 rgba(255,255,255,.65),
-    inset 0 0 0 1px rgba(0,0,0,.06);
-}
-.idcl-face::before{
-  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-  background:
-    linear-gradient(180deg, rgba(255,255,255,.55) 0%, transparent 24%),
-    radial-gradient(rgba(0,0,0,.07) 1px, transparent 1.3px) 0 0/3px 3px;
-  mix-blend-mode:multiply; opacity:.55;
-}
-.idcl-face::after{
-  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-  background:radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.6), transparent 40%);
-  mix-blend-mode:overlay; opacity:0; transition:opacity .3s ease;
-}
-.idcl-card.idcl-hovering .idcl-face::after{ opacity:1; }
-.idcl-front{ background:linear-gradient(165deg, var(--idcl-card), var(--idcl-card-2)); align-items:stretch; text-align:left; }
-.idcl-back{ background:linear-gradient(165deg, var(--idcl-card-2), var(--idcl-card)); transform:rotateY(180deg); }
-.idcl-holo{
-  position:absolute; top:14px; bottom:14px; right:5px; width:6px; border-radius:5px;
-  background:repeating-linear-gradient(125deg, #eef1f7 0%, #cfd6e4 10%, #b9c2d6 20%, #e7ebf3 30%, #eef1f7 40%);
-  background-size:220% 220%;
-  animation:idcl-foil 7s linear infinite;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.1), 0 0 6px rgba(255,255,255,.3);
-}
-@keyframes idcl-foil{ to{ background-position:220% 0%; } }
-.idcl-hole{ width:32px; height:9px; background:var(--idcl-card-ink); border-radius:5px; margin:0 auto 9px; flex-shrink:0; opacity:.85; }
-.idcl-header{ display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:10px; }
-.idcl-brand{ display:flex; align-items:center; gap:6px; min-width:0; }
-.idcl-brand-logo{ width:26px; height:28px; object-fit:contain; flex-shrink:0; }
-.idcl-brand-text{ display:flex; flex-direction:column; min-width:0; }
-.idcl-brand-text b{ font-family:var(--idcl-font-display); font-weight:800; font-size:10.5px; letter-spacing:.01em; color:var(--idcl-card-ink); line-height:1.15; }
-.idcl-brand-text small{ font-family:var(--idcl-font-mono); font-size:6px; letter-spacing:.07em; text-transform:uppercase; color:var(--idcl-card-soft); }
-.idcl-pillars{ display:flex; flex-direction:column; align-items:flex-end; gap:1px; flex-shrink:0; }
-.idcl-pillars span{ font-family:var(--idcl-font-mono); font-size:6.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--idcl-card-soft); }
-.idcl-pillars i{ width:16px; height:2px; background:var(--idcl-card-ink); margin-top:2px; }
-.idcl-photo{
-  position:relative; width:100%; height:106px; border-radius:10px;
-  background:radial-gradient(circle at 50% 35%, #1e3a5f, #12151c 80%);
-  overflow:hidden; margin-bottom:10px; flex-shrink:0;
-  display:flex; align-items:center; justify-content:center;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12), inset 0 2px 6px rgba(0,0,0,.35);
-}
-.idcl-photo img{ width:100%; height:100%; object-fit:cover; }
-.idcl-verified{
-  position:absolute; right:6px; bottom:6px; width:22px; height:22px; border-radius:50%;
-  background:linear-gradient(160deg, var(--idcl-accent), var(--idcl-accent-dim));
-  display:flex; align-items:center; justify-content:center;
-  box-shadow:0 2px 6px rgba(0,0,0,.4), 0 0 0 2px var(--idcl-card);
-}
-.idcl-verified svg{ width:11px; height:11px; }
-.idcl-name{ margin:0 0 2px; font-family:var(--idcl-font-display); font-weight:800; font-size:15px; line-height:1.15; color:var(--idcl-card-ink); letter-spacing:-.01em; }
-.idcl-role{ margin:0 0 8px; font-size:9px; color:var(--idcl-card-soft); font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-.idcl-divider{ width:100%; height:1px; background:var(--idcl-card-line); margin-bottom:8px; }
-.idcl-idrow{ width:100%; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px; }
-.idcl-idrow-labels{ display:flex; flex-direction:column; gap:4px; font-family:var(--idcl-font-mono); min-width:0; }
-.idcl-idrow-labels div{ display:flex; gap:6px; align-items:baseline; }
-.idcl-idrow-labels span{ width:46px; flex-shrink:0; font-size:7px; letter-spacing:.05em; text-transform:uppercase; color:var(--idcl-card-soft); }
-.idcl-idrow-labels b{ font-size:8.5px; font-weight:600; color:var(--idcl-card-ink); word-break:break-all; }
-.idcl-footer{
-  width:100%; margin-top:auto; padding-top:8px; border-top:1px solid var(--idcl-card-line);
-  text-align:center; font-family:var(--idcl-font-mono); font-size:8px; letter-spacing:.12em; text-transform:uppercase;
-  color:var(--idcl-card-soft);
-}
-.idcl-footer i{ color:var(--idcl-card-line); font-style:normal; margin:0 4px; }
-.idcl-stripe{ width:100%; height:28px; background:repeating-linear-gradient(45deg, #1b1d24, #1b1d24 6px, #26282f 6px, #26282f 12px); border-radius:3px; margin-bottom:10px; }
-.idcl-barcode{ display:flex; align-items:flex-end; gap:2px; height:30px; width:100%; background:#fff; border-radius:3px; padding:0 4px; margin-bottom:8px; overflow:hidden; }
-.idcl-barcode span{ width:2px; background:#1a1c22; }
-.idcl-idnum{ margin:0 0 8px; font-family:var(--idcl-font-mono); font-size:9px; font-weight:600; color:var(--idcl-card-ink); letter-spacing:.03em; display:flex; justify-content:space-between; }
-.idcl-idnum em{ font-style:normal; color:var(--idcl-card-soft); }
-.idcl-backrow{ display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; }
-.idcl-qr{ display:grid; grid-template-columns:repeat(9,1fr); gap:1px; width:54px; height:54px; background:#fff; padding:4px; border-radius:4px; flex-shrink:0; box-shadow:0 0 0 1px var(--idcl-card-line); }
-.idcl-qr i{ background:transparent; }
-.idcl-qr i.on{ background:#181a20; }
-.idcl-qr.idcl-small{ width:44px; height:44px; padding:3px; flex-shrink:0; }
-.idcl-scan{ font-family:var(--idcl-font-mono); font-size:7.8px; color:var(--idcl-card-soft); line-height:1.45; padding-top:2px; text-align:left; word-break:break-word; }
-.idcl-scan b{ color:var(--idcl-card-ink); display:block; font-size:8.5px; margin-bottom:2px; }
-.idcl-sig{ margin-top:auto; }
-.idcl-sig .idcl-script{ font-family:var(--idcl-font-script); font-size:23px; color:var(--idcl-card-ink); line-height:1; }
-.idcl-sig small{ display:block; font-family:var(--idcl-font-mono); font-size:7.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--idcl-card-soft); border-top:1px solid var(--idcl-card-line); margin-top:4px; padding-top:4px; }
-.idcl-hint{
-  position:fixed; bottom:18px; right:26px;
-  display:flex; align-items:center; gap:6px;
-  background:rgba(10,12,16,.78); color:#f3f0e9;
-  padding:7px 14px; border-radius:999px;
-  font-family:var(--idcl-font-mono); font-size:11px;
-  pointer-events:none; opacity:1; transition:opacity .4s ease;
-}
-.idcl-hint.idcl-hint-hidden{ opacity:0; }
-
-@media (min-width: 992px) {
-  .student-info-col { padding-right: 300px; }
-}
-@media (max-width: 991px) {
-  .idcl-root { display: none; }
+.lyd-hint {
+    position: absolute;
+    left: 16px;
+    bottom: 14px;
+    z-index: 15;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(232, 223, 204, 0.72);
+    pointer-events: none;
 }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid px-0 student-info-col">
+<div class="container">
     <!-- Action Toolbar -->
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2 no-print">
         <div>
@@ -162,6 +63,9 @@
             </span>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#idCardModal">
+                <i class="bi bi-person-badge me-1"></i> View ID Card
+            </button>
             <button type="button" onclick="window.print()" class="btn btn-outline-dark rounded-pill px-3">
                 <i class="bi bi-printer me-1"></i> Print Details
             </button>
@@ -235,98 +139,94 @@
     </div>
 </div>
 
-<!-- Interactive 3D Lanyard Student ID Card -->
-<div class="idcl-root no-print">
-    <div class="idcl-stage" id="idclScene">
-        <canvas class="idcl-rope" id="idclCanvas"></canvas>
-        <div class="idcl-rail" id="idclRail"></div>
+<!-- Lanyard Badge ID Card Modal -->
+<div class="modal fade no-print" id="idCardModal" tabindex="-1" aria-labelledby="idCardModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content lyd-modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h6 class="modal-title text-light fw-bold" id="idCardModalLabel">
+                    <i class="bi bi-person-badge me-2" style="color:#b59a6c;"></i>Digital Student ID Card
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <section class="lyd-stage" id="lydRoot">
+                    <canvas id="lydCanvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;"></canvas>
 
-        <div class="idcl-card" id="idclCard">
-            <div class="idcl-flipper" id="idclFlipper">
-                <!-- Front Face -->
-                <div class="idcl-face idcl-front">
-                    <div class="idcl-hole"></div>
-                    <div class="idcl-holo"></div>
+                    <div id="lydCard" role="button" tabindex="0" aria-label="Badge. Drag to swing, click to flip."
+                         style="position:absolute;left:0;top:0;width:240px;height:392px;transform-origin:50% 0;cursor:grab;touch-action:none;will-change:transform;">
+                        <!-- Metal clip -->
+                        <div style="position:absolute;left:50%;top:0;width:18px;height:36px;transform:translateX(-50%);border-radius:5px;background:linear-gradient(90deg,#f4efe4,#a8a090 50%,#ece6da);box-shadow:0 1px 3px rgba(0,0,0,0.35);z-index:2;"></div>
 
-                    <div class="idcl-header">
-                        <div class="idcl-brand">
-                            <img src="{{ url_for('static', filename='images/shreeyash_logo.png') }}" alt="Shreeyash Logo" class="idcl-brand-logo">
-                            <div class="idcl-brand-text">
-                                <b>SHREEYASH</b>
-                                <small>Polytechnic Campus</small>
+                        <div id="lydInner" style="position:absolute;left:0;right:0;top:24px;height:360px;transform-style:preserve-3d;">
+                            <!-- FRONT FACE -->
+                            <div style="position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 18px 40px -12px rgba(0,0,0,0.55),0 2px 6px rgba(0,0,0,0.25);background:#e8dfcc;color:#b59a6c;">
+                                <svg viewBox="-100 -100 200 200" fill="none" stroke="currentColor" stroke-width="1.4" style="position:absolute;width:300px;right:-130px;top:110px;opacity:0.45;" aria-hidden="true">
+                                    <circle r="96"/><circle r="86"/><circle r="60"/><circle r="25"/><circle r="6" fill="currentColor"/>
+                                </svg>
+                                <svg viewBox="-100 -100 200 200" fill="none" stroke="currentColor" stroke-width="1.4" style="position:absolute;width:200px;left:-40px;bottom:-70px;opacity:0.35;" aria-hidden="true">
+                                    <circle r="96"/><circle r="86"/><circle r="60"/><circle r="25"/><circle r="6" fill="currentColor"/>
+                                </svg>
+                                <div style="position:relative;padding:30px 20px 18px;height:100%;display:flex;flex-direction:column;color:#141312;">
+                                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+                                        <img src="{{ url_for('static', filename='images/shreeyash_logo.png') }}" alt="Shreeyash Logo" style="width:38px;height:42px;object-fit:contain;">
+                                        <div>
+                                            <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:14px;letter-spacing:0.04em;line-height:1.1;text-transform:uppercase;">SHREEYASH POLYTECHNIC</div>
+                                            <div style="font-size:8px;letter-spacing:0.14em;text-transform:uppercase;color:#6b5b43;">Chh. Sambhajinagar &bull; MSBTE</div>
+                                        </div>
+                                    </div>
+
+                                    <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:21px;line-height:1.08;text-transform:uppercase;color:#141312;margin-bottom:4px;">
+                                        {{ student.name }}
+                                    </div>
+                                    <div style="font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:#8a7248;font-weight:700;margin-bottom:14px;">
+                                        {{ student.department }} &bull; {{ student.class_name or 'Diploma' }}
+                                    </div>
+
+                                    <div style="width:28px;height:2px;background:#b59a6c;margin-bottom:14px;"></div>
+
+                                    <div style="font-size:10px;line-height:1.8;color:#2b2723;">
+                                        <div><span style="color:#7c6e58;text-transform:uppercase;font-size:8px;letter-spacing:0.1em;display:inline-block;width:72px;">Enrol No</span> <strong>{{ student.usn }}</strong></div>
+                                        <div><span style="color:#7c6e58;text-transform:uppercase;font-size:8px;letter-spacing:0.1em;display:inline-block;width:72px;">Sem / Sec</span> <strong>Sem {{ student.semester }} &bull; Sec {{ student.section }}</strong></div>
+                                        <div><span style="color:#7c6e58;text-transform:uppercase;font-size:8px;letter-spacing:0.1em;display:inline-block;width:72px;">Mobile</span> <strong>{{ student.phone or '-' }}</strong></div>
+                                        <div><span style="color:#7c6e58;text-transform:uppercase;font-size:8px;letter-spacing:0.1em;display:inline-block;width:72px;">Batch</span> <strong>{{ student.batch or '2026-27' }}</strong></div>
+                                    </div>
+
+                                    <div style="margin-top:auto;padding-top:10px;border-top:1px solid rgba(181,154,108,0.45);display:flex;justify-content:space-between;align-items:center;font-size:8.5px;letter-spacing:0.14em;text-transform:uppercase;color:#6b5b43;">
+                                        <span>{{ student.academic_details or 'Student ID' }}</span>
+                                        <span style="color:#09644f;font-weight:700;">VERIFIED</span>
+                                    </div>
+                                </div>
+                                <!-- Slot -->
+                                <div style="position:absolute;top:12px;left:50%;width:48px;height:8px;transform:translateX(-50%);border-radius:999px;background:rgba(0,0,0,0.28);box-shadow:inset 0 1px 2px rgba(0,0,0,0.5);"></div>
+                            </div>
+
+                            <!-- BACK FACE -->
+                            <div style="position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg);box-shadow:0 18px 40px -12px rgba(0,0,0,0.55),0 2px 6px rgba(0,0,0,0.25);background:#e8dfcc;">
+                                <div style="padding:36px 20px 18px;color:#141312;">
+                                    <div style="width:20px;height:2px;background:#141312;margin-bottom:10px;"></div>
+                                    <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:17px;line-height:1.1;text-transform:uppercase;">{{ student.name }}</div>
+                                    <div style="font-size:8.5px;margin-top:4px;letter-spacing:0.12em;text-transform:uppercase;opacity:0.75;">{{ student.email or 'student@shreeyash.edu.in' }}</div>
+                                    <div style="font-size:9px;margin-top:10px;color:#5b5040;">Gender: <strong>{{ student.gender or '-' }}</strong></div>
+                                </div>
+                                <div style="position:absolute;left:0;right:0;bottom:0;height:44%;background:#141312;border-top-left-radius:38px;color:#e8dfcc;padding:22px 20px;display:flex;flex-direction:column;justify-content:flex-end;">
+                                    <div style="font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;color:#b59a6c;">Shreeyash Polytechnic</div>
+                                    <div style="font-size:8.5px;opacity:0.75;margin-top:3px;">{{ student.branch or student.department }}</div>
+                                    <div style="font-size:8px;opacity:0.55;margin-top:6px;">Enrollment: {{ student.usn }}</div>
+                                </div>
+                                <!-- Slot -->
+                                <div style="position:absolute;top:12px;left:50%;width:48px;height:8px;transform:translateX(-50%);border-radius:999px;background:rgba(0,0,0,0.28);box-shadow:inset 0 1px 2px rgba(0,0,0,0.5);"></div>
                             </div>
                         </div>
-                        <div class="idcl-pillars">
-                            <span>{{ student.department }}</span>
-                            <span>Sem {{ student.semester }}</span>
-                            <span>Sec {{ student.section }}</span>
-                            <i></i>
-                        </div>
                     </div>
 
-                    <div class="idcl-photo">
-                        {% if student.photo %}
-                        <img src="{{ url_for('static', filename=student.photo) }}" alt="{{ student.name }}">
-                        {% else %}
-                        <img src="{{ url_for('static', filename='images/shreeyash_logo.png') }}" alt="Shreeyash Logo" style="width:74px;height:80px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45));">
-                        {% endif %}
-                        <span class="idcl-verified" title="Verified Student">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M4 12l5 5L20 6" />
-                            </svg>
-                        </span>
-                    </div>
-
-                    <h2 class="idcl-name">{{ student.name }}</h2>
-                    <p class="idcl-role">{{ student.class_name or 'Diploma' }} &bull; {{ student.department }}</p>
-                    <div class="idcl-divider"></div>
-
-                    <div class="idcl-idrow">
-                        <div class="idcl-idrow-labels">
-                            <div><span>ENROL</span><b>{{ student.usn }}</b></div>
-                            <div><span>PHONE</span><b>{{ student.phone or '-' }}</b></div>
-                            <div><span>BATCH</span><b>{{ student.batch or '2026-27' }}</b></div>
-                        </div>
-                        <div class="idcl-qr idcl-small" id="idclQrFront"></div>
-                    </div>
-
-                    <div class="idcl-footer">
-                        Chh. Sambhajinagar<i>&middot;</i>MSBTE
-                    </div>
-                </div>
-
-                <!-- Back Face -->
-                <div class="idcl-face idcl-back">
-                    <div class="idcl-hole"></div>
-                    <div class="idcl-holo"></div>
-                    <div class="idcl-stripe"></div>
-
-                    <div class="idcl-idnum">
-                        <span>NO. {{ student.usn }}</span>
-                        <em>{{ student.gender or 'Student' }}</em>
-                    </div>
-                    <div class="idcl-barcode" id="idclBarcode"></div>
-
-                    <div class="idcl-backrow">
-                        <div class="idcl-qr" id="idclQrBack"></div>
-                        <div class="idcl-scan">
-                            <b>Verified Student</b>
-                            {{ student.email or 'student@shreeyash.edu.in' }}<br>
-                            {{ student.academic_details or '' }}<br>
-                            Shreeyash Polytechnic
-                        </div>
-                    </div>
-
-                    <div class="idcl-sig">
-                        <div class="idcl-script">{{ student.name.split()[0] }}</div>
-                        <small>Student Signature</small>
-                    </div>
-                </div>
+                    <button type="button" id="lydFlipBtn" class="lyd-flip-btn">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span id="lydFlipLabel">Show back</span>
+                    </button>
+                    <div class="lyd-hint">Drag to swing &middot; Click card to flip</div>
+                </section>
             </div>
-        </div>
-
-        <div class="idcl-hint" id="idclHint">
-            Drag to swing &middot; Click to flip ID Card
         </div>
     </div>
 </div>
@@ -335,166 +235,216 @@
 {% block extra_scripts %}
 <script>
 (function () {
-    const scene = document.getElementById("idclScene");
-    const canvas = document.getElementById("idclCanvas");
-    const rail = document.getElementById("idclRail");
-    const card = document.getElementById("idclCard");
-    const flipper = document.getElementById("idclFlipper");
-    const barcodeEl = document.getElementById("idclBarcode");
-    const qrBackEl = document.getElementById("idclQrBack");
-    const qrFrontEl = document.getElementById("idclQrFront");
-    const hint = document.getElementById("idclHint");
-    if (!scene || !canvas || !card || !flipper) return;
+    const modalEl = document.getElementById("idCardModal");
+    const root = document.getElementById("lydRoot");
+    const canvas = document.getElementById("lydCanvas");
+    const card = document.getElementById("lydCard");
+    const inner = document.getElementById("lydInner");
+    const flipBtn = document.getElementById("lydFlipBtn");
+    const flipLabel = document.getElementById("lydFlipLabel");
+    if (!modalEl || !root || !canvas || !card || !inner) return;
+
     const ctx = canvas.getContext("2d");
+    const cw = 240, ch = 360, ringR = 9, clipH = 24;
+    const strapColor = "#141312", inkColor = "#b59a6c";
+    const strapText = "shreeyash polytechnic", strapLabel = "{{ student.department|upper }} DEPT";
 
-    for (let i = 0; i < 30; i++) {
-        const bar = document.createElement("span");
-        bar.style.height = ((i * 37) % 100 > 40 ? 100 : 55) + "%";
-        barcodeEl.appendChild(bar);
-    }
+    let raf = 0, initialized = false;
+    let showBack = false, spinTarget = 0;
+    const spin = { a: 0, v: 0 };
 
-    function buildQR(el, seed) {
-        const N = 9;
-        const seedOn = new Set([0,1,2,9,10,11,18,19,20,6,7,8,15,16,17,24,25,26,54,55,56,63,64,65,72,73,74]);
-        for (let i = 0; i < N * N; i++) {
-            const cell = document.createElement("i");
-            if (seedOn.has(i) || ((i * seed) % 97 < 46)) cell.classList.add("on");
-            el.appendChild(cell);
+    function integrate(pts, dt, gravity, damping) {
+        for (const p of pts) {
+            if (!p.w) continue;
+            const vx = (p.x - p.px) * damping, vy = (p.y - p.py) * damping;
+            p.px = p.x; p.py = p.y;
+            p.x += vx; p.y += vy + gravity * dt * dt;
         }
     }
-    buildQR(qrBackEl, 928371);
-    buildQR(qrFrontEl, 574123);
-
-    const anchor = { x: 0, y: 6 };
-    function resize() {
-        const rect = scene.getBoundingClientRect();
-        canvas.width = rect.width;
-        canvas.height = rect.height;
-        anchor.x = rect.width - 145;
-        rail.style.left = anchor.x + "px";
-        rail.style.top = (anchor.y - 3) + "px";
-    }
-    resize();
-
-    const NUM_POINTS = 13, REST_LENGTH = 130, SEGMENT_LENGTH = REST_LENGTH / (NUM_POINTS - 1);
-    const GRAVITY = 0.55, FRICTION = 0.98, CONSTRAINT_ITERATIONS = 6, TAP_THRESHOLD = 6, MAX_TILT = 9;
-    const points = [];
-    for (let i = 0; i < NUM_POINTS; i++) {
-        const y = anchor.y + i * SEGMENT_LENGTH;
-        points.push({ x: anchor.x, y, oldx: anchor.x, oldy: y, pinned: i === 0 });
-    }
-
-    let dragging = false, flipped = false;
-    let downPos = { x: anchor.x, y: anchor.y }, pointer = { x: anchor.x, y: anchor.y + REST_LENGTH };
-    let lastPointer = { ...pointer }, velocity = { x: 0, y: 0 };
-    let flipTarget = 0, flipCurrent = 0;
-    const tiltTarget = { x: 0, y: 0 }, tiltCurrent = { x: 0, y: 0 };
-    let mouse = { x: -9999, y: -9999 };
-
-    function getScenePos(e) {
-        const rect = scene.getBoundingClientRect();
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    }
-    function clampToScene(p) {
-        p.x = Math.max(18, Math.min(canvas.width - 18, p.x));
-        p.y = Math.max(anchor.y + 20, Math.min(canvas.height - 30, p.y));
-        return p;
-    }
-
-    function loop() {
-        for (let i = 1; i < points.length; i++) {
-            if (dragging && i === points.length - 1) continue;
-            const p = points[i];
-            const vx = (p.x - p.oldx) * FRICTION, vy = (p.y - p.oldy) * FRICTION;
-            p.oldx = p.x; p.oldy = p.y; p.x += vx; p.y += vy + GRAVITY;
-        }
-        points[0].x = anchor.x; points[0].y = anchor.y;
-        if (dragging) { points[points.length - 1].x = pointer.x; points[points.length - 1].y = pointer.y; }
-        for (let iter = 0; iter < CONSTRAINT_ITERATIONS; iter++) {
-            for (let i = 0; i < points.length - 1; i++) {
-                const p1 = points[i], p2 = points[i + 1];
-                const dx = p2.x - p1.x, dy = p2.y - p1.y;
-                const dist = Math.sqrt(dx * dx + dy * dy) || 0.0001;
-                const diff = (SEGMENT_LENGTH - dist) / dist;
-                const offX = dx * diff * 0.5, offY = dy * diff * 0.5;
-                if (!p1.pinned) { p1.x -= offX; p1.y -= offY; }
-                if (!(dragging && i + 1 === points.length - 1)) { p2.x += offX; p2.y += offY; }
+    function solve(pts, links, iterations) {
+        for (let k = 0; k < iterations; k++) {
+            for (const [i, j, rest] of links) {
+                const a = pts[i], b = pts[j], ws = a.w + b.w;
+                if (!ws) continue;
+                const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6;
+                const f = (d - rest) / (d * ws);
+                a.x += dx * f * a.w; a.y += dy * f * a.w;
+                b.x -= dx * f * b.w; b.y -= dy * f * b.w;
             }
         }
-        for (let i = 1; i < points.length; i++) clampToScene(points[i]);
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.beginPath();
-        ctx.moveTo(points[0].x, points[0].y);
-        for (let i = 1; i < points.length - 1; i++) {
-            const midX = (points[i].x + points[i + 1].x) / 2, midY = (points[i].y + points[i + 1].y) / 2;
-            ctx.quadraticCurveTo(points[i].x, points[i].y, midX, midY);
+    }
+    function makeStrap(length, width, dpr, plain) {
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(width * dpr));
+        c.height = Math.max(1, Math.round(length * dpr));
+        const sctx = c.getContext("2d");
+        sctx.setTransform(0, dpr, -dpr, 0, c.width, 0);
+        sctx.fillStyle = strapColor;
+        sctx.fillRect(0, 0, length, width);
+        sctx.strokeStyle = sctx.fillStyle = inkColor;
+        if (!plain) {
+            sctx.save();
+            sctx.beginPath(); sctx.rect(0, 0, length, width); sctx.clip();
+            sctx.textBaseline = "middle";
+            const scriptFont = "400 " + Math.round(width * 0.48) + "px 'Brush Script MT', cursive";
+            const labelFont = "700 " + Math.round(width * 0.34) + "px 'Oswald', sans-serif";
+            let x = width * 0.5;
+            while (x < length) {
+                sctx.globalAlpha = 0.9;
+                sctx.font = scriptFont;
+                sctx.fillText(strapText, x, width * 0.52);
+                x += sctx.measureText(strapText).width + width * 0.8;
+                sctx.font = labelFont;
+                sctx.fillText("- " + strapLabel + " -", x, width * 0.53);
+                x += sctx.measureText("- " + strapLabel + " -").width + width * 1.1;
+            }
+            sctx.restore();
         }
-        ctx.lineTo(points[points.length - 1].x, points[points.length - 1].y);
-        ctx.strokeStyle = "#1c1e23"; ctx.lineWidth = 14; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
-
-        // Metal clip
-        ctx.save();
-        ctx.translate(anchor.x, anchor.y - 2);
-        ctx.fillStyle = "#8a8f98";
-        ctx.beginPath(); ctx.roundRect(-11, -9, 22, 16, 4); ctx.fill();
-        ctx.restore();
-
-        const last = points[points.length - 1], prev = points[points.length - 2];
-        const angle = Math.atan2(last.y - prev.y, last.x - prev.x) - Math.PI / 2;
-        card.style.left = (last.x - card.offsetWidth / 2) + "px";
-        card.style.top = last.y + "px";
-        card.style.transform = `rotate(${angle}rad)`;
-
-        flipCurrent += (flipTarget - flipCurrent) * 0.16;
-        if (!dragging && mouse.x > -1000) {
-            const cx = card.offsetLeft + card.offsetWidth / 2, cy = card.offsetTop + card.offsetHeight / 2;
-            const dx = Math.max(-1, Math.min(1, (mouse.x - cx) / (card.offsetWidth / 2)));
-            const dy = Math.max(-1, Math.min(1, (mouse.y - cy) / (card.offsetHeight / 2)));
-            tiltTarget.y = dx * MAX_TILT; tiltTarget.x = -dy * MAX_TILT;
-            card.style.setProperty("--mx", Math.max(0, Math.min(100, ((mouse.x - card.offsetLeft) / card.offsetWidth) * 100)) + "%");
-            card.style.setProperty("--my", Math.max(0, Math.min(100, ((mouse.y - card.offsetTop) / card.offsetHeight) * 100)) + "%");
-            card.classList.add("idcl-hovering");
-        } else {
-            tiltTarget.x = 0; tiltTarget.y = 0; card.classList.remove("idcl-hovering");
-        }
-        tiltCurrent.x += (tiltTarget.x - tiltCurrent.x) * 0.12;
-        tiltCurrent.y += (tiltTarget.y - tiltCurrent.y) * 0.12;
-        flipper.style.transform = `rotateY(${flipCurrent + tiltCurrent.y}deg) rotateX(${tiltCurrent.x}deg)`;
-
-        requestAnimationFrame(loop);
+        sctx.globalAlpha = 0.35; sctx.lineWidth = 1;
+        sctx.beginPath(); sctx.moveTo(0, 1.5); sctx.lineTo(length, 1.5);
+        sctx.moveTo(0, width - 1.5); sctx.lineTo(length, width - 1.5); sctx.stroke();
+        return c;
     }
 
-    card.addEventListener("pointerdown", function (e) {
-        if (e.target.closest("a")) return;
-        e.preventDefault();
-        dragging = true;
-        if (hint) hint.classList.add("idcl-hint-hidden");
-        card.setPointerCapture(e.pointerId);
-        const pos = clampToScene(getScenePos(e));
-        pointer = pos; lastPointer = pos; downPos = pos;
-    });
-    window.addEventListener("pointermove", function (e) {
-        mouse = getScenePos(e);
-        if (!dragging) return;
-        const pos = clampToScene(mouse);
-        velocity.x = pos.x - lastPointer.x; velocity.y = pos.y - lastPointer.y;
-        lastPointer = pos; pointer = pos;
-    });
-    window.addEventListener("pointerup", function (e) {
-        if (!dragging) return;
-        dragging = false;
-        const pos = getScenePos(e);
-        if (Math.hypot(pos.x - downPos.x, pos.y - downPos.y) < TAP_THRESHOLD) {
-            flipped = !flipped; flipTarget = flipped ? 180 : 0;
-            const last = points[points.length - 1]; last.oldx = last.x; last.oldy = last.y;
-            return;
+    function startBadge() {
+        cancelAnimationFrame(raf);
+        const sw = 24, lowLen = sw * 2.2, arm = ringR * 2 + clipH + ch * 0.55, N = 14;
+        const STEP = 1 / 120, GRAVITY = 2400, ITER = 18;
+        let pts = [], links = [], left = [], right = [], low = [];
+        let iB = 0, iT = 0, iC = 0, strandRest = 1, dpr = 1, W = 1, H = 1;
+        let strapTex = null, plainTex = null;
+
+        const add = (x, y, w) => { pts.push({ x, y, px: x, py: y, w }); return pts.length - 1; };
+        const strand = (from, to, n, slack) => {
+            const a = pts[from], b = pts[to], rest = (Math.hypot(b.x - a.x, b.y - a.y) * slack) / n;
+            const ids = [from];
+            for (let i = 1; i < n; i++) ids.push(add(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n, 1));
+            ids.push(to);
+            for (let i = 0; i < n; i++) links.push([ids[i], ids[i + 1], rest]);
+            return { ids, rest };
+        };
+
+        const build = () => {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = Math.max(1, root.clientWidth); H = Math.max(1, root.clientHeight);
+            canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+            pts = []; links = [];
+            const cx = W / 2, spread = Math.min(W * 0.16, cw * 0.55), top = -sw * 2;
+            const bY = Math.max(H * 0.12, Math.min(H * 0.25, H - (lowLen + ringR * 2 + clipH + ch) - 24));
+            const aL = add(cx - spread, top, 0);
+            iB = add(cx, bY, 1.4);
+            const l = strand(aL, iB, N, 1.03);
+            const aR = add(cx + spread, top, 0);
+            const r = strand(aR, iB, N, 1.03);
+            iT = add(cx, bY + lowLen, 0.8);
+            const lo = strand(iB, iT, 3, 1);
+            iC = add(cx, bY + lowLen + arm, 0.25);
+            links.push([iT, iC, arm]);
+            left = l.ids; right = r.ids; low = lo.ids; strandRest = l.rest;
+            strapTex = makeStrap(strandRest * N + 4, sw, dpr, false);
+            plainTex = makeStrap(lowLen + 4, sw * 0.8, dpr, true);
+            pts[iC].x += cw * 0.35; pts[iC].px = pts[iC].x - 2; spin.v = 4;
+        };
+
+        const ribbon = (ids, tex, rest) => {
+            const Wt = tex.width;
+            for (let i = 0; i < ids.length - 1; i++) {
+                const a = pts[ids[i]], b = pts[ids[i + 1]];
+                const dx = (b.x - a.x) * dpr, dy = (b.y - a.y) * dpr, len = Math.hypot(dx, dy) || 1e-6;
+                const tx = dx / len, ty = dy / len, nx = ty, ny = -tx;
+                const v0 = i * rest * dpr, dv = rest * dpr, k = len / dv;
+                ctx.setTransform(nx, ny, tx * k, ty * k, a.x * dpr - (nx * Wt) / 2 - tx * k * v0, a.y * dpr - (ny * Wt) / 2 - ty * k * v0);
+                const src = Math.min(dv + 1.5, tex.height - v0);
+                if (src > 0) ctx.drawImage(tex, 0, v0, Wt, src, 0, v0, Wt, src);
+            }
+        };
+
+        const draw = () => {
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (!strapTex || !plainTex) return;
+            ribbon(left, strapTex, strandRest);
+            ribbon(right, strapTex, strandRest);
+            ribbon(low, plainTex, lowLen / 3);
+
+            const B = pts[iB], T = pts[iT], ang = Math.atan2(T.x - B.x, T.y - B.y), u = sw / 20;
+            ctx.setTransform(dpr, 0, 0, dpr, B.x * dpr, B.y * dpr);
+            ctx.rotate(-ang);
+            ctx.fillStyle = "#b9b0a0";
+            ctx.beginPath(); ctx.roundRect(-15 * u, -14 * u, 30 * u, 17 * u, 3 * u); ctx.fill();
+            ctx.beginPath(); ctx.roundRect(-11 * u, 1 * u, 22 * u, 15 * u, 4 * u); ctx.fill();
+
+            ctx.setTransform(dpr, 0, 0, dpr, T.x * dpr, (T.y + ringR * 0.8) * dpr);
+            ctx.lineWidth = 3; ctx.strokeStyle = "#d8d0c0";
+            ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke();
+        };
+
+        const place = () => {
+            const T = pts[iT], C = pts[iC], swing = Math.atan2(C.x - T.x, C.y - T.y);
+            card.style.transform = `translate3d(${(T.x - cw / 2).toFixed(2)}px,${(T.y + ringR).toFixed(2)}px,0) rotate(${(-swing).toFixed(4)}rad)`;
+            inner.style.transform = `perspective(1100px) rotateY(${spin.a.toFixed(4)}rad)`;
+        };
+
+        let drag = null;
+        const local = (e) => { const r = root.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+        const flip = () => {
+            spinTarget = spinTarget === 0 ? Math.PI : 0;
+            showBack = spinTarget !== 0;
+            if (flipLabel) flipLabel.textContent = showBack ? "Show front" : "Show back";
+        };
+
+        if (!initialized) {
+            initialized = true;
+            if (flipBtn) flipBtn.addEventListener("click", flip);
+            card.addEventListener("pointerdown", (e) => {
+                if (e.button > 0) return;
+                const [x, y] = local(e), T = pts[iT];
+                drag = { id: e.pointerId, ox: T.x - x, oy: T.y - y, tx: T.x, ty: T.y, sx: x, sy: y, moved: false };
+                pts[iT].w = 0; card.setPointerCapture(e.pointerId); card.style.cursor = "grabbing";
+            });
+            card.addEventListener("pointermove", (e) => {
+                if (!drag || e.pointerId !== drag.id) return;
+                const [x, y] = local(e);
+                drag.tx = x + drag.ox; drag.ty = y + drag.oy;
+                if (Math.hypot(x - drag.sx, y - drag.sy) > 5) drag.moved = true;
+            });
+            const endDrag = (e) => {
+                if (!drag || e.pointerId !== drag.id) return;
+                if (!drag.moved) flip();
+                drag = null; pts[iT].w = 0.8; card.style.cursor = "grab";
+            };
+            card.addEventListener("pointerup", endDrag);
+            card.addEventListener("pointercancel", endDrag);
         }
-        const last = points[points.length - 1];
-        last.oldx = last.x - velocity.x; last.oldy = last.y - velocity.y;
-    });
-    window.addEventListener("resize", resize);
-    loop();
+
+        let acc = 0, last = performance.now(), t = 0;
+        const tick = (now) => {
+            acc += Math.min(0.05, (now - last) / 1000); last = now;
+            let steps = 0;
+            while (acc >= STEP && steps < 8) {
+                acc -= STEP; steps++; t += STEP;
+                if (drag) {
+                    const T = pts[iT];
+                    T.px = T.x; T.py = T.y;
+                    T.x += (drag.tx - T.x) * 0.35; T.y += (drag.ty - T.y) * 0.35;
+                }
+                const C = pts[iC];
+                if (!drag) C.x += (22 * Math.sin(t * 0.7) + 12 * Math.sin(t * 1.9)) * STEP * STEP;
+                integrate(pts, STEP, GRAVITY, 0.992);
+                solve(pts, links, ITER);
+                const vx = (C.x - C.px) / STEP;
+                spin.v += (-(spin.a - spinTarget) * 18 - spin.v * 3.2 + vx * 0.03 + 0.6 * Math.sin(t * 0.5)) * STEP;
+                spin.a += spin.v * STEP;
+            }
+            draw(); place();
+            raf = requestAnimationFrame(tick);
+        };
+        build();
+        raf = requestAnimationFrame(tick);
+    }
+
+    modalEl.addEventListener("shown.bs.modal", startBadge);
+    modalEl.addEventListener("hidden.bs.modal", () => cancelAnimationFrame(raf));
 })();
 </script>
 {% endblock %}
