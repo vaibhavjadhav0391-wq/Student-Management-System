@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} - My Profile{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Action Toolbar -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2 no-print">
+        <div>
+            <span class="badge rounded-pill px-3 py-2" style="background: var(--gd-teal); color: #fff;">
+                <i class="bi bi-shield-check me-1"></i> Student Self-Service Portal
+            </span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" onclick="window.print()" class="btn btn-outline-dark rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print Details
+            </button>
+            <a href="/my-profile/pdf" class="btn btn-danger rounded-pill px-3">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Download My PDF
+            </a>
+            <a href="/my-profile/excel" class="btn btn-success rounded-pill px-3">
+                <i class="bi bi-file-earmark-excel me-1"></i> Download My Excel
+            </a>
+        </div>
+    </div>
+
+    <!-- Profile Header Card -->
+    <div class="card gd-panel p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row align-items-center gap-4">
+            {% if student.photo %}
+            <img src="{{ url_for('static', filename=student.photo) }}" alt="{{ student.name }}" class="profile-avatar">
+            {% else %}
+            <img src="{{ url_for('static', filename='images/default-avatar.svg') }}" alt="Student Avatar" class="profile-avatar">
+            {% endif %}
+            <div class="text-center text-md-start">
+                <h2 class="fw-bold mb-1">{{ student.name }}</h2>
+                <p class="fw-semibold mb-2" style="color: var(--gd-teal);">Roll Number / USN: {{ student.usn }}</p>
+                <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2">
+                    <span class="badge bg-primary">{{ student.department }}</span>
+                    {% if student.class_name %}<span class="badge bg-info text-dark">{{ student.class_name }}</span>{% endif %}
+                    {% if student.branch %}<span class="badge bg-secondary">{{ student.branch }}</span>{% endif %}
+                    <span class="badge bg-light text-dark border">Semester {{ student.semester }} &bull; Sec {{ student.section }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Grid -->
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card gd-panel p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-person-lines-fill me-2" style="color: var(--gd-teal);"></i>Personal Information</h5>
+                <table class="table table-sm mb-0">
+                    <tr><th class="text-muted w-40">Gender</th><td>{{ student.gender }}</td></tr>
+                    <tr><th class="text-muted">Date of Birth</th><td>{{ student.dob }}</td></tr>
+                    <tr><th class="text-muted">Blood Group</th><td>{{ student.blood_group }}</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card gd-panel p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-telephone-fill me-2" style="color: var(--gd-teal);"></i>Contact Information</h5>
+                <table class="table table-sm mb-0">
+                    <tr><th class="text-muted w-40">Email</th><td>{{ student.email }}</td></tr>
+                    <tr><th class="text-muted">Mobile Number</th><td>{{ student.phone }}</td></tr>
+                    <tr><th class="text-muted">Address</th><td>{{ student.address }}, {{ student.city }}, {{ student.state }} - {{ student.pincode }}</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card gd-panel p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-mortarboard-fill me-2" style="color: var(--gd-teal);"></i>Academic Information</h5>
+                <table class="table table-sm mb-0">
+                    <tr><th class="text-muted w-40">Class</th><td>{{ student.class_name or '-' }}</td></tr>
+                    <tr><th class="text-muted">Branch</th><td>{{ student.branch or '-' }}</td></tr>
+                    <tr><th class="text-muted">Department</th><td>{{ student.department }}</td></tr>
+                    <tr><th class="text-muted">Semester / Section</th><td>Sem {{ student.semester }} &bull; Section {{ student.section }}</td></tr>
+                    <tr><th class="text-muted">Batch</th><td>{{ student.batch }}</td></tr>
+                    <tr><th class="text-muted">Admission Date</th><td>{{ student.admission_date or '-' }}</td></tr>
+                    <tr><th class="text-muted">Academic Details</th><td>{{ student.academic_details or '-' }}</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card gd-panel p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-people-fill me-2" style="color: var(--gd-teal);"></i>Parent &amp; Professional</h5>
+                <table class="table table-sm mb-0">
+                    <tr><th class="text-muted w-40">Father Name</th><td>{{ student.father_name }}</td></tr>
+                    <tr><th class="text-muted">Mother Name</th><td>{{ student.mother_name }}</td></tr>
+                    <tr><th class="text-muted">Parent Phone</th><td>{{ student.parent_phone }}</td></tr>
+                    <tr>
+                        <th class="text-muted">GitHub</th>
+                        <td>{% if student.github %}<a href="{{ student.github }}" target="_blank">{{ student.github }}</a>{% else %}-{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <th class="text-muted">LinkedIn</th>
+                        <td>{% if student.linkedin %}<a href="{{ student.linkedin }}" target="_blank">{{ student.linkedin }}</a>{% else %}-{% endif %}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

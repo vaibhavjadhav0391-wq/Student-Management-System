@@ -23,7 +23,12 @@ import csv
 load_dotenv()
 
 from modules.db import init_db, get_db_connection
-from modules.auth import authenticate_admin, login_required
+from modules.auth import (
+    authenticate_admin,
+    login_required,
+    authenticate_student,
+    student_login_required,
+)
 from modules.search import (
     smart_search_students,
     get_filtered_students,
@@ -373,6 +378,107 @@ def logout():
     session.clear()
     flash("You have been logged out securely.", "info")
     return redirect(url_for("home"))
+
+
+# -----------------------------------
+# Student Portal (Self-Service Only)
+# -----------------------------------
+@app.route("/student-login", methods=["GET", "POST"])
+def student_login():
+    if session.get("student_id"):
+        return redirect(url_for("my_profile"))
+
+    if request.method == "POST":
+        usn = request.form.get("usn", "").strip().upper()
+        dob = request.form.get("dob", "").strip()
+        if not usn or not dob:
+            flash("Please enter both your Roll Number / USN and Date of Birth.", "danger")
+            return render_template("student_login.html")
+
+        student = authenticate_student(usn, dob)
+        if student:
+            session.clear()
+            session["student_id"] = student["id"]
+            session["student_usn"] = student["usn"]
+            session["student_name"] = student["name"]
+            flash(f"Welcome, {student['name']}!", "success")
+            return redirect(url_for("my_profile"))
+        else:
+            flash("Invalid Roll Number / USN or Date of Birth.", "danger")
+
+    return render_template("student_login.html")
+
+
+@app.route("/student-logout")
+def student_logout():
+    session.clear()
+    flash("You have been logged out securely.", "info")
+    return redirect(url_for("home"))
+
+
+@app.route("/my-profile")
+@student_login_required
+def my_profile():
+    conn = get_db_connection()
+    row = conn.execute(
+        "SELECT * FROM students WHERE id = ?", (session["student_id"],)
+    ).fetchone()
+    conn.close()
+    if not row:
+        session.clear()
+        flash("Student record not found.", "danger")
+        return redirect(url_for("student_login"))
+    return render_template("my_profile.html", student=dict(row))
+
+
+@app.route("/my-profile/pdf")
+@student_login_required
+def my_profile_pdf():
+    conn = get_db_connection()
+    row = conn.execute(
+        "SELECT * FROM students WHERE id = ?", (session["student_id"],)
+    ).fetchone()
+    conn.close()
+    if not row:
+        return redirect(url_for("student_login"))
+
+    student = dict(row)
+    photo_abs = None
+    if student.get("photo"):
+        candidate = os.path.join(BASE_DIR, "static", student["photo"])
+        if os.path.exists(candidate):
+            photo_abs = candidate
+
+    pdf_io = generate_single_student_pdf(student, photo_abs_path=photo_abs)
+    safe_usn = secure_filename(student["usn"]) or "my_profile"
+    return send_file(
+        pdf_io,
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=f"{safe_usn}_Profile.pdf",
+    )
+
+
+@app.route("/my-profile/excel")
+@student_login_required
+def my_profile_excel():
+    conn = get_db_connection()
+    row = conn.execute(
+        "SELECT * FROM students WHERE id = ?", (session["student_id"],)
+    ).fetchone()
+    conn.close()
+    if not row:
+        return redirect(url_for("student_login"))
+
+    student = dict(row)
+    excel_io = generate_single_student_excel(student)
+    safe_usn = secure_filename(student["usn"]) or "my_profile"
+    return send_file(
+        excel_io,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name=f"{safe_usn}_Profile.xlsx",
+    )
 
 
 # -----------------------------------

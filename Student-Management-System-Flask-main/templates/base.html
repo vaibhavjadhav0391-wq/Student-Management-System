@@ -40,10 +40,16 @@
             <span class="gd-prompt">Search by Student Name, Roll No, or Voice...</span>
             <i class="bi bi-search ms-auto small opacity-75"></i>
         </a>
-        {% else %}
-        <a href="/login" class="gd-ask" aria-label="Admin login required">
+        {% elif session.get('student_id') %}
+        <a href="/my-profile" class="gd-ask" aria-label="View my student profile">
             <span class="gd-orb" aria-hidden="true"></span>
-            <span class="gd-prompt">Admin Login Required to Search Students</span>
+            <span class="gd-prompt">Welcome, {{ session.get('student_name') }} ({{ session.get('student_usn') }})</span>
+            <i class="bi bi-person-vcard ms-auto small opacity-75"></i>
+        </a>
+        {% else %}
+        <a href="/student-login" class="gd-ask" aria-label="Student or Admin Login">
+            <span class="gd-orb" aria-hidden="true"></span>
+            <span class="gd-prompt">Sign in as Student or Admin to Access Records</span>
             <i class="bi bi-shield-lock ms-auto small opacity-75"></i>
         </a>
         {% endif %}
@@ -55,12 +61,19 @@
                 <i class="bi bi-moon-stars" id="themeToggleIcon"></i>
             </button>
             {% if session.get('admin_id') %}
-            <a href="/logout" class="gd-icon-button px-3 fw-bold small" title="Logout">
+            <a href="/logout" class="gd-icon-button px-3 fw-bold small" title="Admin Logout">
+                <span><i class="bi bi-box-arrow-right me-1"></i><span class="d-none d-sm-inline">Logout</span></span>
+            </a>
+            {% elif session.get('student_id') %}
+            <a href="/student-logout" class="gd-icon-button px-3 fw-bold small" title="Student Logout">
                 <span><i class="bi bi-box-arrow-right me-1"></i><span class="d-none d-sm-inline">Logout</span></span>
             </a>
             {% else %}
+            <a href="/student-login" class="gd-icon-button px-3 fw-bold small" title="Student Login">
+                <span><i class="bi bi-mortarboard me-1"></i><span class="d-none d-sm-inline">Student</span></span>
+            </a>
             <a href="/login" class="gd-icon-button px-3 fw-bold small" title="Admin Login">
-                <span><i class="bi bi-shield-lock me-1"></i><span class="d-none d-sm-inline">Login</span></span>
+                <span><i class="bi bi-shield-lock me-1"></i><span class="d-none d-sm-inline">Admin</span></span>
             </a>
             {% endif %}
         </div>
@@ -93,6 +106,17 @@
             <a href="/add-student" {% if request.path == '/add-student' %}aria-current="page"{% endif %}>
                 <i class="bi bi-person-plus"></i>
                 <span class="gd-dock-tip">Add Student</span>
+            </a>
+        </nav>
+        {% elif session.get('student_id') %}
+        <nav class="gd-dock gd-dock-side no-print" aria-label="Student shortcuts">
+            <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>
+                <i class="bi bi-house-door"></i>
+                <span class="gd-dock-tip">Home</span>
+            </a>
+            <a href="/my-profile" {% if request.path == '/my-profile' %}aria-current="page"{% endif %}>
+                <i class="bi bi-person-vcard"></i>
+                <span class="gd-dock-tip">My Profile</span>
             </a>
         </nav>
         {% endif %}
@@ -129,6 +153,15 @@
             </a>
             <a href="/analytics" {% if request.path == '/analytics' %}aria-current="page"{% endif %}>
                 <i class="bi bi-bar-chart-line"></i><span>Analytics</span>
+            </a>
+        </nav>
+        {% elif session.get('student_id') %}
+        <nav class="gd-dock gd-dock-bottom no-print" aria-label="Mobile student navigation">
+            <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>
+                <i class="bi bi-house-door"></i><span>Home</span>
+            </a>
+            <a href="/my-profile" {% if request.path == '/my-profile' %}aria-current="page"{% endif %}>
+                <i class="bi bi-person-vcard"></i><span>My Profile</span>
             </a>
         </nav>
         {% endif %}

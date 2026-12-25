@@ -34,3 +34,33 @@ def login_required(view_func):
             return redirect(url_for("login", next=request.path))
         return view_func(*args, **kwargs)
     return wrapped_view
+
+
+def authenticate_student(usn: str, dob: str):
+    """Verify student credentials using Roll Number (USN) and Date of Birth (YYYY-MM-DD)."""
+    if not usn or not dob:
+        return None
+    conn = get_db_connection()
+    student = conn.execute(
+        "SELECT id, name, usn, dob FROM students WHERE UPPER(usn) = ? AND dob = ?",
+        (usn.strip().upper(), dob.strip()),
+    ).fetchone()
+    conn.close()
+    if student:
+        return {
+            "id": student["id"],
+            "name": student["name"],
+            "usn": student["usn"],
+        }
+    return None
+
+
+def student_login_required(view_func):
+    """Protect student self-service routes so students can only view their own profile."""
+    @wraps(view_func)
+    def wrapped_view(*args, **kwargs):
+        if not session.get("student_id"):
+            flash("Please log in with your Roll Number and Date of Birth.", "warning")
+            return redirect(url_for("student_login"))
+        return view_func(*args, **kwargs)
+    return wrapped_view
