@@ -138,8 +138,10 @@
         </div>
     </div>
 </div>
+{% endblock %}
 
-<!-- Lanyard Badge ID Card Modal -->
+{% block modals %}
+<!-- Lanyard Badge ID Card Modal (placed at body level so backdrop never covers it) -->
 <div class="modal fade no-print" id="idCardModal" tabindex="-1" aria-labelledby="idCardModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content lyd-modal-content">
