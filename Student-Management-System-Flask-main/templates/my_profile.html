@@ -61,14 +61,14 @@
             <div class="card gd-panel p-4 h-100">
                 <h5 class="fw-bold mb-3"><i class="bi bi-telephone-fill me-2" style="color: var(--gd-teal);"></i>Contact Information</h5>
                 <table class="table table-sm mb-0">
-                    <tr><th class="text-muted w-40">Email</th><td>{{ student.email }}</td></tr>
-                    <tr><th class="text-muted">Mobile Number</th><td>{{ student.phone }}</td></tr>
-                    <tr><th class="text-muted">Address</th><td>{{ student.address }}, {{ student.city }}, {{ student.state }} - {{ student.pincode }}</td></tr>
+                    <tr><th class="text-muted w-40">Email</th><td>{{ student.email or '-' }}</td></tr>
+                    <tr><th class="text-muted">Mobile Number</th><td>{{ student.phone or '-' }}</td></tr>
+                    <tr><th class="text-muted">City / State</th><td>{{ student.city or 'Chh. Sambhajinagar' }}{% if student.state %}, {{ student.state }}{% endif %}{% if student.pincode %} - {{ student.pincode }}{% endif %}</td></tr>
                 </table>
             </div>
         </div>
 
-        <div class="col-md-6">
+        <div class="col-12">
             <div class="card gd-panel p-4 h-100">
                 <h5 class="fw-bold mb-3"><i class="bi bi-mortarboard-fill me-2" style="color: var(--gd-teal);"></i>Academic Information</h5>
                 <table class="table table-sm mb-0">
@@ -79,25 +79,6 @@
                     <tr><th class="text-muted">Batch</th><td>{{ student.batch }}</td></tr>
                     <tr><th class="text-muted">Admission Date</th><td>{{ student.admission_date or '-' }}</td></tr>
                     <tr><th class="text-muted">Academic Details</th><td>{{ student.academic_details or '-' }}</td></tr>
-                </table>
-            </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="card gd-panel p-4 h-100">
-                <h5 class="fw-bold mb-3"><i class="bi bi-people-fill me-2" style="color: var(--gd-teal);"></i>Parent &amp; Professional</h5>
-                <table class="table table-sm mb-0">
-                    <tr><th class="text-muted w-40">Father Name</th><td>{{ student.father_name }}</td></tr>
-                    <tr><th class="text-muted">Mother Name</th><td>{{ student.mother_name }}</td></tr>
-                    <tr><th class="text-muted">Parent Phone</th><td>{{ student.parent_phone }}</td></tr>
-                    <tr>
-                        <th class="text-muted">GitHub</th>
-                        <td>{% if student.github %}<a href="{{ student.github }}" target="_blank">{{ student.github }}</a>{% else %}-{% endif %}</td>
-                    </tr>
-                    <tr>
-                        <th class="text-muted">LinkedIn</th>
-                        <td>{% if student.linkedin %}<a href="{{ student.linkedin }}" target="_blank">{{ student.linkedin }}</a>{% else %}-{% endif %}</td>
-                    </tr>
                 </table>
             </div>
         </div>

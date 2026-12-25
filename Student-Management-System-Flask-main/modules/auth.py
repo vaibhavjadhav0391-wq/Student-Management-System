@@ -38,8 +38,8 @@ def login_required(view_func):
 
 def authenticate_student(usn: str, secret: str):
     """
-    Verify student credentials using Enrollment No / USN and either
-    Date of Birth (YYYY-MM-DD) or Mobile Number.
+    Verify student credentials using Enrollment No.
+    Accepts Enrollment No itself as password (or Date of Birth / Mobile Number).
     """
     if not usn or not secret:
         return None
@@ -52,7 +52,8 @@ def authenticate_student(usn: str, secret: str):
     ).fetchone()
     conn.close()
     if student and (
-        (student["dob"] and student["dob"].strip() == clean_secret)
+        clean_secret.upper() == clean_usn
+        or (student["dob"] and student["dob"].strip() == clean_secret)
         or (student["phone"] and student["phone"].strip() == clean_secret)
     ):
         return {

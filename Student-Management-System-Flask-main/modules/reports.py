@@ -392,7 +392,7 @@ def generate_single_student_pdf(student: dict, photo_abs_path: str | None = None
 
     _add_section("Personal Information", [
         ["Full Name", student.get("name") or "-"],
-        ["Roll Number / USN", student.get("usn") or "-"],
+        ["Enrollment No / USN", student.get("usn") or "-"],
         ["Gender", student.get("gender") or "-"],
         ["Date of Birth", student.get("dob") or "-"],
         ["Blood Group", student.get("blood_group") or "-"],
@@ -401,8 +401,7 @@ def generate_single_student_pdf(student: dict, photo_abs_path: str | None = None
     _add_section("Contact Information", [
         ["Email", student.get("email") or "-"],
         ["Mobile Number", student.get("phone") or "-"],
-        ["Address", student.get("address") or "-"],
-        ["City / State / PIN", f"{student.get('city') or '-'}, {student.get('state') or '-'} - {student.get('pincode') or '-'}"],
+        ["City / State", f"{student.get('city') or 'Chh. Sambhajinagar'}, {student.get('state') or 'Maharashtra'}"],
     ])
 
     _add_section("Academic Information", [
@@ -411,16 +410,7 @@ def generate_single_student_pdf(student: dict, photo_abs_path: str | None = None
         ["Department", student.get("department") or "-"],
         ["Semester & Section", f"Semester {student.get('semester') or '-'} | Section {student.get('section') or '-'}"],
         ["Batch", student.get("batch") or "-"],
-        ["Admission Date", student.get("admission_date") or "-"],
         ["Academic Details", student.get("academic_details") or "-"],
-    ])
-
-    _add_section("Parent & Professional Details", [
-        ["Father Name", student.get("father_name") or "-"],
-        ["Mother Name", student.get("mother_name") or "-"],
-        ["Parent Phone", student.get("parent_phone") or "-"],
-        ["GitHub", student.get("github") or "-"],
-        ["LinkedIn", student.get("linkedin") or "-"],
     ])
 
     doc.build(
