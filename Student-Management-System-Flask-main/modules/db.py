@@ -46,7 +46,11 @@ class _PgConnectionWrapper:
     def execute(self, sql: str, params=()):
         from psycopg2.extras import RealDictCursor
         cur = self._conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute(self._convert_sql(sql), params)
+        converted = self._convert_sql(sql)
+        if params:
+            cur.execute(converted, params)
+        else:
+            cur.execute(converted)
         return _PgCursorWrapper(cur)
 
     def executemany(self, sql: str, seq_of_params):

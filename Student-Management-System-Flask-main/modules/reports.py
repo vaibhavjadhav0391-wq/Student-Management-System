@@ -22,7 +22,7 @@ from reportlab.platypus import (
 
 INSTITUTION_NAME = os.environ.get(
     "INSTITUTION_NAME",
-    "Smart AI Based Student Information & Search System",
+    "Shreeyash College of Engineering & Technology (Polytechnic), Chh. Sambhajinagar",
 )
 
 STUDENT_EXPORT_COLUMNS = [
