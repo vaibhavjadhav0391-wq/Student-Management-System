@@ -113,15 +113,60 @@ def normalize_search_query(query: str) -> list[str]:
     return [c for c in candidates if c]
 
 
-def smart_search_students(query: str, students: list[dict], threshold: int = 58) -> list[dict]:
+def smart_search_students(query: str, students: list[dict], threshold: int = 70) -> list[dict]:
     """
     Perform fast exact + partial + RapidFuzz fuzzy search across all key student fields.
-    Returns matching student dicts sorted by relevance score descending.
+    Prioritizes exact/substring matches for Roll Number/USN, Mobile, and Email so
+    searching a specific student ID returns only that student without irrelevant noise.
     """
     candidates = normalize_search_query(query)
     if not candidates:
         return students
 
+    # 1. Exact unique-identifier match (Roll Number/USN, Phone, Email) -> return only exact hits
+    exact_hits = []
+    for s in students:
+        usn = (s.get("usn") or "").lower()
+        phone = (s.get("phone") or "").lower()
+        email = (s.get("email") or "").lower()
+        if any(q in (usn, phone, email) for q in candidates):
+            item = dict(s)
+            item["_match_score"] = 100.0
+            exact_hits.append(item)
+    if exact_hits:
+        return exact_hits
+
+    # 2. If query looks like a Roll Number / Phone (contains digits), match strictly on ID/contact fields
+    has_digits = any(any(ch.isdigit() for ch in q) for q in candidates)
+    if has_digits:
+        id_substring_hits = []
+        for s in students:
+            usn = (s.get("usn") or "").lower()
+            phone = (s.get("phone") or "").lower()
+            email = (s.get("email") or "").lower()
+            cls = (s.get("class_name") or "").lower()
+            batch = (s.get("batch") or "").lower()
+            if any(q in field for q in candidates for field in (usn, phone, email, cls, batch) if field):
+                item = dict(s)
+                item["_match_score"] = 95.0
+                id_substring_hits.append(item)
+        if id_substring_hits:
+            return id_substring_hits
+
+        # Strict fuzzy fallback for digit-containing queries (e.g. minor typo in roll number)
+        digit_fuzzy = []
+        for s in students:
+            usn = (s.get("usn") or "").lower()
+            phone = (s.get("phone") or "").lower()
+            best = max((max(fuzz.WRatio(q, usn), fuzz.WRatio(q, phone)) for q in candidates), default=0)
+            if best >= 82:
+                item = dict(s)
+                item["_match_score"] = round(best, 1)
+                digit_fuzzy.append(item)
+        digit_fuzzy.sort(key=lambda x: x["_match_score"], reverse=True)
+        return digit_fuzzy
+
+    # 3. Text / Name / Branch / Department search with RapidFuzz typo tolerance
     scored = []
     for s in students:
         name = (s.get("name") or "").lower()
@@ -135,26 +180,22 @@ def smart_search_students(query: str, students: list[dict], threshold: int = 58)
         state = (s.get("state") or "").lower()
 
         searchable_fields = [name, usn, phone, email, dept, branch, cls, city, state]
-        combined = " ".join(f for f in searchable_fields if f)
 
         best_score = 0
         for q in candidates:
-            # Exact / substring boost
-            if q == usn or q == phone or q == name:
+            if q == name:
                 best_score = max(best_score, 100)
                 continue
             if any(q in field for field in searchable_fields if field):
                 best_score = max(best_score, 92)
                 continue
 
-            # RapidFuzz fuzzy matching (handles typos & phonetic Marathi transliterations)
             s_name = fuzz.WRatio(q, name)
-            s_name_partial = fuzz.partial_ratio(q, name) if len(q) >= 3 else 0
-            s_usn = fuzz.WRatio(q, usn)
-            s_combined = fuzz.token_set_ratio(q, combined)
-            s_branch = fuzz.partial_ratio(q, f"{dept} {branch} {cls}") if len(q) >= 2 else 0
+            s_name_token = fuzz.token_set_ratio(q, name)
+            s_name_partial = fuzz.partial_ratio(q, name) if len(q) >= 4 else 0
+            s_branch = fuzz.WRatio(q, f"{dept} {branch} {cls}") if len(q) >= 3 else 0
 
-            score = max(s_name, s_name_partial * 0.95, s_usn, s_combined * 0.9, s_branch * 0.85)
+            score = max(s_name, s_name_token * 0.95, s_name_partial * 0.9, s_branch * 0.85)
             if score > best_score:
                 best_score = score
 
