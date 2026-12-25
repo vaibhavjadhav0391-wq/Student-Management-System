@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Import Roll Call List - Smart AI Student System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-file-earmark-spreadsheet-fill me-2" style="color: var(--gd-teal);"></i>Import Roll Call List (Excel / CSV)</h2>
+            <p class="text-muted small mb-0">Upload 1st, 2nd, or 3rd Year roll call sheets with Enrollment No, Name, and Mobile/Roll No</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/download-sample-rollcall" class="btn btn-outline-dark rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Download Sample Template
+            </a>
+            <a href="/students" class="btn btn-outline-secondary rounded-pill px-3">Back to Students</a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <form action="/import-students" method="POST" enctype="multipart/form-data" class="card gd-panel p-4">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Department / Branch *</label>
+                        <select name="department" class="form-select" required>
+                            <option value="">Select Department</option>
+                            <option value="Computer">Computer Engineering</option>
+                            <option value="AIML">AIML (AI &amp; Machine Learning)</option>
+                            <option value="Civil">Civil Engineering</option>
+                            <option value="Electrical">Electrical Engineering</option>
+                            <option value="Mechanical">Mechanical Engineering</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Year / Class *</label>
+                        <select name="class_name" class="form-select" required>
+                            <option value="">Select Year / Class</option>
+                            <option value="1st Year (FY)">1st Year (FY)</option>
+                            <option value="2nd Year (SY)">2nd Year (SY)</option>
+                            <option value="3rd Year (TY)">3rd Year (TY)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Branch Label (Optional)</label>
+                        <input type="text" name="branch" class="form-control" placeholder="e.g. Computer Diploma">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Semester</label>
+                        <select name="semester" class="form-select">
+                            {% for sem in range(1, 7) %}
+                            <option value="{{ sem }}">Semester {{ sem }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Division / Section</label>
+                        <input type="text" name="section" class="form-control" value="A">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Batch (Optional)</label>
+                        <input type="text" name="batch" class="form-control" placeholder="e.g. 2024-2027">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Roll Call File (.xlsx, .xls, .csv) *</label>
+                        <input type="file" name="rollcall_file" class="form-control" accept=".xlsx,.xls,.csv" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold">
+                    <i class="bi bi-cloud-upload me-1"></i> Upload &amp; Import Students
+                </button>
+            </form>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card gd-panel p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-info-circle me-2" style="color: var(--gd-teal);"></i>Supported Columns</h5>
+                <p class="small text-muted">Your Excel/CSV sheet only needs these columns (any order):</p>
+                <ul class="small mb-3">
+                    <li><strong>Enrollment No</strong> (or <code>USN</code>, <code>PRN</code>, <code>Roll No</code>)</li>
+                    <li><strong>Student Name</strong> (or <code>Name</code>)</li>
+                    <li><strong>Mobile Number</strong> (or <code>Phone</code>, <code>Number</code>) &mdash; <em>optional</em></li>
+                    <li><strong>Email</strong> &mdash; <em>optional</em></li>
+                </ul>
+                <div class="p-3 rounded small" style="background: var(--gd-inner);">
+                    <strong>Tip:</strong> Duplicate Enrollment Numbers are skipped automatically, so it is safe to re-upload updated lists!
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

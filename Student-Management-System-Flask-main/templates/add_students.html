@@ -24,22 +24,22 @@
                 <input type="file" name="photo" class="form-control" accept="image/png,image/jpeg,image/webp">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Gender *</label>
-                <select name="gender" class="form-select" required>
-                    <option value="">Select Gender</option>
+                <label class="form-label fw-semibold">Gender</label>
+                <select name="gender" class="form-select">
+                    <option value="">Select Gender (Optional)</option>
                     <option>Male</option>
                     <option>Female</option>
                     <option>Other</option>
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Date of Birth *</label>
-                <input type="date" name="dob" class="form-control" required>
+                <label class="form-label fw-semibold">Date of Birth</label>
+                <input type="date" name="dob" class="form-control">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Blood Group *</label>
-                <select name="blood_group" class="form-select" required>
-                    <option value="">Select Blood Group</option>
+                <label class="form-label fw-semibold">Blood Group</label>
+                <select name="blood_group" class="form-select">
+                    <option value="">Select Blood Group (Optional)</option>
                     <option>A+</option><option>A-</option>
                     <option>B+</option><option>B-</option>
                     <option>AB+</option><option>AB-</option>
@@ -48,91 +48,97 @@
             </div>
         </div>
 
-        <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">Contact Information</h5>
+        <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">Contact Information (Optional)</h5>
         <div class="row g-3 mb-4">
             <div class="col-md-6">
-                <label class="form-label fw-semibold">Email *</label>
-                <input type="email" name="email" class="form-control" required>
+                <label class="form-label fw-semibold">Email</label>
+                <input type="email" name="email" class="form-control">
             </div>
             <div class="col-md-6">
-                <label class="form-label fw-semibold">Mobile Number *</label>
-                <input type="text" name="phone" class="form-control" required>
+                <label class="form-label fw-semibold">Mobile Number</label>
+                <input type="text" name="phone" class="form-control">
             </div>
             <div class="col-12">
-                <label class="form-label fw-semibold">Address *</label>
-                <textarea name="address" rows="2" class="form-control" required></textarea>
+                <label class="form-label fw-semibold">Address</label>
+                <textarea name="address" rows="2" class="form-control"></textarea>
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">City *</label>
-                <input type="text" name="city" class="form-control" required>
+                <label class="form-label fw-semibold">City</label>
+                <input type="text" name="city" class="form-control">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">State *</label>
-                <input type="text" name="state" class="form-control" required>
+                <label class="form-label fw-semibold">State</label>
+                <input type="text" name="state" class="form-control">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">PIN Code *</label>
-                <input type="text" name="pincode" class="form-control" required>
+                <label class="form-label fw-semibold">PIN Code</label>
+                <input type="text" name="pincode" class="form-control">
             </div>
         </div>
 
         <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">Academic Information</h5>
         <div class="row g-3 mb-4">
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Class *</label>
-                <input type="text" name="class_name" class="form-control" placeholder="e.g. TE-AIML" required>
+                <label class="form-label fw-semibold">Year / Class *</label>
+                <input type="text" name="class_name" class="form-control" list="classOptions" placeholder="e.g. 1st Year (FY) / 2nd Year (SY)" required>
+                <datalist id="classOptions">
+                    <option value="1st Year (FY)">
+                    <option value="2nd Year (SY)">
+                    <option value="3rd Year (TY)">
+                </datalist>
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Branch *</label>
-                <input type="text" name="branch" class="form-control" placeholder="e.g. Artificial Intelligence & ML" required>
+                <label class="form-label fw-semibold">Branch</label>
+                <input type="text" name="branch" class="form-control" placeholder="e.g. Computer Engineering">
             </div>
             <div class="col-md-4">
                 <label class="form-label fw-semibold">Department *</label>
                 <select name="department" class="form-select" required>
                     <option value="">Select Department</option>
-                    <option>AIML</option><option>CSE</option><option>ISE</option>
-                    <option>ECE</option><option>EEE</option><option>ME</option><option>CV</option>
+                    <option>Computer</option><option>AIML</option><option>Civil</option>
+                    <option>Electrical</option><option>Mechanical</option>
+                    <option>CSE</option><option>ISE</option><option>ECE</option>
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">Semester *</label>
-                <select name="semester" class="form-select" required>
+                <label class="form-label fw-semibold">Semester</label>
+                <select name="semester" class="form-select">
                     {% for sem in range(1, 9) %}
                     <option value="{{ sem }}">{{ sem }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">Section *</label>
-                <input type="text" name="section" class="form-control" value="A" required>
+                <label class="form-label fw-semibold">Section</label>
+                <input type="text" name="section" class="form-control" value="A">
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">Batch *</label>
-                <input type="text" name="batch" class="form-control" placeholder="2024-2028" required>
+                <label class="form-label fw-semibold">Batch</label>
+                <input type="text" name="batch" class="form-control" placeholder="2024-2027">
             </div>
             <div class="col-md-3">
                 <label class="form-label fw-semibold">Admission Date</label>
                 <input type="date" name="admission_date" class="form-control">
             </div>
             <div class="col-12">
-                <label class="form-label fw-semibold">Academic Details (CGPA / Achievements)</label>
-                <input type="text" name="academic_details" class="form-control" placeholder="e.g. CGPA: 8.9 | Merit Scholarship">
+                <label class="form-label fw-semibold">Academic Details (Roll No / Percentage / Notes)</label>
+                <input type="text" name="academic_details" class="form-control" placeholder="e.g. Roll No: 12 | 85%">
             </div>
         </div>
 
-        <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">Parent &amp; Professional Details</h5>
+        <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">Parent &amp; Professional Details (Optional)</h5>
         <div class="row g-3 mb-4">
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Father Name *</label>
-                <input type="text" name="father_name" class="form-control" required>
+                <label class="form-label fw-semibold">Father Name</label>
+                <input type="text" name="father_name" class="form-control">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Mother Name *</label>
-                <input type="text" name="mother_name" class="form-control" required>
+                <label class="form-label fw-semibold">Mother Name</label>
+                <input type="text" name="mother_name" class="form-control">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Parent Phone *</label>
-                <input type="text" name="parent_phone" class="form-control" required>
+                <label class="form-label fw-semibold">Parent Phone</label>
+                <input type="text" name="parent_phone" class="form-control">
             </div>
             <div class="col-md-6">
                 <label class="form-label fw-semibold">GitHub URL</label>

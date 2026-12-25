@@ -36,17 +36,25 @@ def login_required(view_func):
     return wrapped_view
 
 
-def authenticate_student(usn: str, dob: str):
-    """Verify student credentials using Roll Number (USN) and Date of Birth (YYYY-MM-DD)."""
-    if not usn or not dob:
+def authenticate_student(usn: str, secret: str):
+    """
+    Verify student credentials using Enrollment No / USN and either
+    Date of Birth (YYYY-MM-DD) or Mobile Number.
+    """
+    if not usn or not secret:
         return None
+    clean_usn = usn.strip().upper()
+    clean_secret = secret.strip()
     conn = get_db_connection()
     student = conn.execute(
-        "SELECT id, name, usn, dob FROM students WHERE UPPER(usn) = ? AND dob = ?",
-        (usn.strip().upper(), dob.strip()),
+        "SELECT id, name, usn, dob, phone FROM students WHERE UPPER(usn) = ?",
+        (clean_usn,),
     ).fetchone()
     conn.close()
-    if student:
+    if student and (
+        (student["dob"] and student["dob"].strip() == clean_secret)
+        or (student["phone"] and student["phone"].strip() == clean_secret)
+    ):
         return {
             "id": student["id"],
             "name": student["name"],

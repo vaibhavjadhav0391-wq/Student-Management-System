@@ -17,18 +17,18 @@
 
                 <form method="POST" action="/student-login">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Roll Number / USN</label>
+                        <label class="form-label fw-semibold">Enrollment No / USN</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
-                            <input type="text" name="usn" class="form-control" placeholder="e.g. 1SV24CV017" required autofocus>
+                            <input type="text" name="usn" class="form-control" placeholder="e.g. 2301230001 or 1SV24CV017" required autofocus>
                         </div>
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label fw-semibold">Date of Birth</label>
+                        <label class="form-label fw-semibold">Date of Birth (YYYY-MM-DD) or Mobile Number</label>
                         <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
-                            <input type="date" name="dob" class="form-control" required>
+                            <span class="input-group-text"><i class="bi bi-key"></i></span>
+                            <input type="text" name="dob" class="form-control" placeholder="e.g. 2006-01-27 or 9823011017" required>
                         </div>
                     </div>
 

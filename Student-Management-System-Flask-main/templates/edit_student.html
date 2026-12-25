@@ -24,20 +24,22 @@
                 <input type="file" name="photo" class="form-control" accept="image/png,image/jpeg,image/webp">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Gender *</label>
-                <select name="gender" class="form-select" required>
+                <label class="form-label fw-semibold">Gender</label>
+                <select name="gender" class="form-select">
+                    <option value="" {% if not student.gender %}selected{% endif %}>Optional</option>
                     <option {% if student.gender == 'Male' %}selected{% endif %}>Male</option>
                     <option {% if student.gender == 'Female' %}selected{% endif %}>Female</option>
                     <option {% if student.gender == 'Other' %}selected{% endif %}>Other</option>
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Date of Birth *</label>
-                <input type="date" name="dob" class="form-control" value="{{ student.dob }}" required>
+                <label class="form-label fw-semibold">Date of Birth</label>
+                <input type="date" name="dob" class="form-control" value="{{ student.dob }}">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Blood Group *</label>
-                <select name="blood_group" class="form-select" required>
+                <label class="form-label fw-semibold">Blood Group</label>
+                <select name="blood_group" class="form-select">
+                    <option value="" {% if not student.blood_group %}selected{% endif %}>Optional</option>
                     {% for bg in ['A+','A-','B+','B-','AB+','AB-','O+','O-'] %}
                     <option value="{{ bg }}" {% if student.blood_group == bg %}selected{% endif %}>{{ bg }}</option>
                     {% endfor %}
@@ -45,63 +47,63 @@
             </div>
         </div>
 
-        <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">Contact Information</h5>
+        <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">Contact Information (Optional)</h5>
         <div class="row g-3 mb-4">
             <div class="col-md-6">
-                <label class="form-label fw-semibold">Email *</label>
-                <input type="email" name="email" class="form-control" value="{{ student.email }}" required>
+                <label class="form-label fw-semibold">Email</label>
+                <input type="email" name="email" class="form-control" value="{{ student.email }}">
             </div>
             <div class="col-md-6">
-                <label class="form-label fw-semibold">Mobile Number *</label>
-                <input type="text" name="phone" class="form-control" value="{{ student.phone }}" required>
+                <label class="form-label fw-semibold">Mobile Number</label>
+                <input type="text" name="phone" class="form-control" value="{{ student.phone }}">
             </div>
             <div class="col-12">
-                <label class="form-label fw-semibold">Address *</label>
-                <textarea name="address" rows="2" class="form-control" required>{{ student.address }}</textarea>
+                <label class="form-label fw-semibold">Address</label>
+                <textarea name="address" rows="2" class="form-control">{{ student.address }}</textarea>
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">City *</label>
-                <input type="text" name="city" class="form-control" value="{{ student.city }}" required>
+                <label class="form-label fw-semibold">City</label>
+                <input type="text" name="city" class="form-control" value="{{ student.city }}">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">State *</label>
-                <input type="text" name="state" class="form-control" value="{{ student.state }}" required>
+                <label class="form-label fw-semibold">State</label>
+                <input type="text" name="state" class="form-control" value="{{ student.state }}">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">PIN Code *</label>
-                <input type="text" name="pincode" class="form-control" value="{{ student.pincode }}" required>
+                <label class="form-label fw-semibold">PIN Code</label>
+                <input type="text" name="pincode" class="form-control" value="{{ student.pincode }}">
             </div>
         </div>
 
         <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">Academic Information</h5>
         <div class="row g-3 mb-4">
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Class *</label>
+                <label class="form-label fw-semibold">Year / Class *</label>
                 <input type="text" name="class_name" class="form-control" value="{{ student.class_name }}" required>
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Branch *</label>
-                <input type="text" name="branch" class="form-control" value="{{ student.branch }}" required>
+                <label class="form-label fw-semibold">Branch</label>
+                <input type="text" name="branch" class="form-control" value="{{ student.branch }}">
             </div>
             <div class="col-md-4">
                 <label class="form-label fw-semibold">Department *</label>
                 <select name="department" class="form-select" required>
-                    {% for d in ['AIML','CSE','ISE','ECE','EEE','ME','CV'] %}
+                    {% for d in ['Computer','AIML','Civil','Electrical','Mechanical','CSE','ISE','ECE','EEE','ME','CV'] %}
                     <option value="{{ d }}" {% if student.department == d %}selected{% endif %}>{{ d }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">Semester *</label>
-                <input type="number" name="semester" min="1" max="8" class="form-control" value="{{ student.semester }}" required>
+                <label class="form-label fw-semibold">Semester</label>
+                <input type="number" name="semester" min="1" max="8" class="form-control" value="{{ student.semester }}">
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">Section *</label>
-                <input type="text" name="section" class="form-control" value="{{ student.section }}" required>
+                <label class="form-label fw-semibold">Section</label>
+                <input type="text" name="section" class="form-control" value="{{ student.section }}">
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">Batch *</label>
-                <input type="text" name="batch" class="form-control" value="{{ student.batch }}" required>
+                <label class="form-label fw-semibold">Batch</label>
+                <input type="text" name="batch" class="form-control" value="{{ student.batch }}">
             </div>
             <div class="col-md-3">
                 <label class="form-label fw-semibold">Admission Date</label>
@@ -113,19 +115,19 @@
             </div>
         </div>
 
-        <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">Parent &amp; Professional Details</h5>
+        <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">Parent &amp; Professional Details (Optional)</h5>
         <div class="row g-3 mb-4">
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Father Name *</label>
-                <input type="text" name="father_name" class="form-control" value="{{ student.father_name }}" required>
+                <label class="form-label fw-semibold">Father Name</label>
+                <input type="text" name="father_name" class="form-control" value="{{ student.father_name }}">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Mother Name *</label>
-                <input type="text" name="mother_name" class="form-control" value="{{ student.mother_name }}" required>
+                <label class="form-label fw-semibold">Mother Name</label>
+                <input type="text" name="mother_name" class="form-control" value="{{ student.mother_name }}">
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold">Parent Phone *</label>
-                <input type="text" name="parent_phone" class="form-control" value="{{ student.parent_phone }}" required>
+                <label class="form-label fw-semibold">Parent Phone</label>
+                <input type="text" name="parent_phone" class="form-control" value="{{ student.parent_phone }}">
             </div>
             <div class="col-md-6">
                 <label class="form-label fw-semibold">GitHub URL</label>

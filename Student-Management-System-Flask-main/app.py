@@ -19,6 +19,7 @@ from werkzeug.utils import secure_filename
 from PIL import Image
 from dotenv import load_dotenv
 import csv
+import pandas as pd
 
 load_dotenv()
 
@@ -383,6 +384,146 @@ def logout():
 # -----------------------------------
 # Student Portal (Self-Service Only)
 # -----------------------------------
+@app.route("/download-sample-rollcall")
+@login_required
+def download_sample_rollcall():
+    """Download a clean Excel template for importing roll-call lists."""
+    from openpyxl import Workbook
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Roll Call Template"
+    ws.append(["Enrollment No", "Student Name", "Mobile Number", "Email", "Roll No"])
+    ws.append(["2301230001", "Aarav Sharma", "9823012345", "aarav@college.edu", "1"])
+    ws.append(["2301230002", "Sneha Patil", "9823012346", "", "2"])
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return send_file(
+        buf,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name="roll_call_template.xlsx",
+    )
+
+
+@app.route("/import-students", methods=["GET", "POST"])
+@login_required
+def import_students():
+    """Bulk import students from an Excel (.xlsx/.xls) or CSV roll-call list."""
+    if request.method == "POST":
+        department = request.form.get("department", "").strip()
+        branch = request.form.get("branch", "").strip() or department
+        class_name = request.form.get("class_name", "").strip()
+        semester = request.form.get("semester", "1").strip()
+        section = request.form.get("section", "A").strip().upper()
+        batch = request.form.get("batch", "").strip()
+        file = request.files.get("rollcall_file")
+
+        if not department or not class_name or not file or not file.filename:
+            flash("Please select Department, Year/Class, and upload an Excel or CSV file.", "danger")
+            return render_template("import_students.html")
+
+        fname = file.filename.lower()
+        try:
+            if fname.endswith(".csv"):
+                df = pd.read_csv(file, dtype=str).fillna("")
+            elif fname.endswith((".xlsx", ".xls")):
+                df = pd.read_excel(file, dtype=str).fillna("")
+            else:
+                flash("Unsupported file format. Please upload .xlsx, .xls, or .csv.", "danger")
+                return render_template("import_students.html")
+        except Exception as exc:
+            flash(f"Could not read file: {str(exc)}", "danger")
+            return render_template("import_students.html")
+
+        # Flexible column detection for roll-call sheets
+        col_map = {str(c).strip().lower(): c for c in df.columns}
+
+        def _find_col(candidates):
+            for key in candidates:
+                for low, orig in col_map.items():
+                    if key in low:
+                        return orig
+            return None
+
+        col_usn = _find_col(["enrollment", "enrol", "usn", "prn", "reg", "id"])
+        col_name = _find_col(["student name", "name", "student"])
+        col_phone = _find_col(["mobile", "phone", "contact", "number", "no."])
+        col_email = _find_col(["email", "mail"])
+        col_roll = _find_col(["roll"])
+        col_gender = _find_col(["gender", "sex"])
+
+        if not col_name or not (col_usn or col_roll):
+            flash("Your file must contain at least 'Enrollment No' (or 'Roll No') and 'Name' columns.", "danger")
+            return render_template("import_students.html")
+
+        conn = get_db_connection()
+        added = 0
+        skipped = 0
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        for _, row in df.iterrows():
+            name = str(row[col_name]).strip()
+            usn = str(row[col_usn]).strip().upper() if col_usn else ""
+            if not usn and col_roll:
+                usn = f"{class_name}-{str(row[col_roll]).strip()}".upper()
+            if not name or not usn or name.lower() == "nan" or usn.lower() == "nan":
+                skipped += 1
+                continue
+
+            phone = str(row[col_phone]).strip() if col_phone else ""
+            if phone.lower() == "nan":
+                phone = ""
+            email = str(row[col_email]).strip() if col_email else ""
+            if email.lower() == "nan":
+                email = ""
+            gender = str(row[col_gender]).strip() if col_gender else "Other"
+            if gender.lower() == "nan" or not gender:
+                gender = "Other"
+            roll_note = f"Roll No: {str(row[col_roll]).strip()}" if col_roll and str(row[col_roll]).strip() not in ("", "nan") else ""
+
+            exists = conn.execute("SELECT id FROM students WHERE UPPER(usn) = ?", (usn,)).fetchone()
+            if exists:
+                skipped += 1
+                continue
+
+            conn.execute(
+                """
+                INSERT INTO students (
+                    name, usn, gender, dob, blood_group,
+                    email, phone, address, city, state, pincode,
+                    department, semester, section, batch,
+                    father_name, mother_name, parent_phone,
+                    github, linkedin,
+                    class_name, branch, admission_date, academic_details, photo, created_at
+                ) VALUES (
+                    ?,?,?,?,?,
+                    ?,?,?,?,?,?,
+                    ?,?,?,?,
+                    ?,?,?,
+                    ?,?,
+                    ?,?,?,?,?,?
+                )
+                """,
+                (
+                    name, usn, gender, "", "",
+                    email, phone, "", "", "", "",
+                    department, int(semester), section, batch,
+                    "", "", "",
+                    "", "",
+                    class_name, branch, "", roll_note, "", now_str,
+                ),
+            )
+            added += 1
+
+        conn.commit()
+        conn.close()
+        flash(f"Roll call imported: {added} student(s) added, {skipped} skipped (duplicates or blank rows).", "success")
+        return redirect(url_for("students", department=department, class_name=class_name))
+
+    return render_template("import_students.html")
+
+
 @app.route("/student-login", methods=["GET", "POST"])
 def student_login():
     if session.get("student_id"):
@@ -390,12 +531,12 @@ def student_login():
 
     if request.method == "POST":
         usn = request.form.get("usn", "").strip().upper()
-        dob = request.form.get("dob", "").strip()
-        if not usn or not dob:
-            flash("Please enter both your Roll Number / USN and Date of Birth.", "danger")
+        secret = request.form.get("dob", "").strip()
+        if not usn or not secret:
+            flash("Please enter your Enrollment No / USN and Date of Birth or Mobile Number.", "danger")
             return render_template("student_login.html")
 
-        student = authenticate_student(usn, dob)
+        student = authenticate_student(usn, secret)
         if student:
             session.clear()
             session["student_id"] = student["id"]
@@ -404,7 +545,7 @@ def student_login():
             flash(f"Welcome, {student['name']}!", "success")
             return redirect(url_for("my_profile"))
         else:
-            flash("Invalid Roll Number / USN or Date of Birth.", "danger")
+            flash("Invalid Enrollment No / USN or Date of Birth / Mobile Number.", "danger")
 
     return render_template("student_login.html")
 
@@ -557,8 +698,8 @@ def add_student():
         github = request.form.get("github", "").strip()
         linkedin = request.form.get("linkedin", "").strip()
 
-        if not name or not usn or not email or not phone or not department:
-            flash("Please fill in all required fields (Name, Roll No/USN, Email, Phone, Department).", "danger")
+        if not name or not usn or not department:
+            flash("Please fill in all required fields (Student Name, Enrollment No / USN, Department).", "danger")
             return render_template("add_students.html")
 
         photo_path, photo_err = _save_student_photo(request.files.get("photo"))
