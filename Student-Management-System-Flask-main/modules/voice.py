@@ -7,6 +7,17 @@ _MODEL_LOCK = threading.Lock()
 _WHISPER_MODEL = None
 _MODEL_SIZE = os.environ.get("WHISPER_MODEL_SIZE", "small")
 GROQ_AUDIO_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
+_HALLUCINATIONS = {
+    "thank you", "thank you.", "thanks for watching", "thanks for watching.",
+    "you", "bye", "bye.", "subtitles by", "amara.org",
+}
+
+
+def _clean_transcript(text: str) -> str:
+    cleaned = (text or "").strip()
+    if cleaned.lower() in _HALLUCINATIONS:
+        return ""
+    return cleaned
 
 
 def _local_whisper_available() -> bool:
@@ -77,7 +88,11 @@ def _transcribe_via_groq(file_path: str, language: str = "auto") -> dict:
     if not api_key:
         raise RuntimeError("Local Faster-Whisper is not installed and GROQ_API_KEY is not set.")
 
-    data = {"model": "whisper-large-v3-turbo", "response_format": "verbose_json"}
+    data = {
+        "model": "whisper-large-v3-turbo",
+        "response_format": "verbose_json",
+        "prompt": "Indian student name, Marathi name, or enrollment roll number like 24511510355, Arati Sonune, Ritesh Wavhale.",
+    }
     if language in ("en", "mr"):
         data["language"] = language
 
@@ -93,7 +108,7 @@ def _transcribe_via_groq(file_path: str, language: str = "auto") -> dict:
     if resp.status_code != 200:
         raise RuntimeError(res.get("error", {}).get("message", resp.text))
     return {
-        "text": (res.get("text") or "").strip(),
+        "text": _clean_transcript(res.get("text") or ""),
         "language": res.get("language", language),
         "probability": 1.0,
         "engine": "groq-whisper",
@@ -125,7 +140,7 @@ def transcribe_audio_file(file_storage, language: str = "auto") -> dict:
                     beam_size=5,
                     vad_filter=True,
                 )
-                text = " ".join(seg.text.strip() for seg in segments if seg.text.strip()).strip()
+                text = _clean_transcript(" ".join(seg.text.strip() for seg in segments if seg.text.strip()))
                 return {
                     "text": text,
                     "language": getattr(info, "language", lang_arg or "unknown"),
