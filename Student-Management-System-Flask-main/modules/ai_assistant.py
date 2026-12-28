@@ -23,7 +23,8 @@ def _build_student_context(students: list[dict]) -> str:
 
     return (
         "You are the Smart AI Student Information Assistant for Shreeyash Polytechnic. "
-        "Answer concisely and accurately using ONLY the live student database summary and records below.\n\n"
+        "Answer clearly and concisely using ONLY the live student database summary and records below. "
+        "Format your response neatly using short headings, bullet points, or a markdown table when helpful.\n\n"
         f"Total Students: {len(students)}\n"
         f"By Department: {dept_counts}\n"
         f"By Class/Year: {class_counts}\n"
