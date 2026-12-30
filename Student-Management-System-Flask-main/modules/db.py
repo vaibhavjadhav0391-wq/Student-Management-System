@@ -171,6 +171,22 @@ def init_db():
     )
     """)
 
+    conn.execute(f"""
+    CREATE TABLE IF NOT EXISTS profile_change_requests(
+        id {pk_def},
+        student_id INTEGER NOT NULL,
+        student_usn TEXT NOT NULL,
+        student_name TEXT NOT NULL,
+        requested_changes TEXT NOT NULL,
+        reason TEXT DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending',
+        admin_note TEXT DEFAULT '',
+        created_at TEXT NOT NULL,
+        reviewed_at TEXT DEFAULT '',
+        reviewed_by TEXT DEFAULT ''
+    )
+    """)
+
     admin_count = conn.execute("SELECT COUNT(*) FROM admins").fetchone()[0]
     if admin_count == 0:
         conn.execute(

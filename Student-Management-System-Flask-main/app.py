@@ -1,4 +1,5 @@
 import io
+import json
 import math
 import os
 import uuid
@@ -596,12 +597,96 @@ def my_profile():
     row = conn.execute(
         "SELECT * FROM students WHERE id = ?", (session["student_id"],)
     ).fetchone()
+    req_row = conn.execute(
+        "SELECT * FROM profile_change_requests WHERE student_id = ? ORDER BY id DESC LIMIT 1",
+        (session["student_id"],),
+    ).fetchone()
     conn.close()
     if not row:
         session.clear()
         flash("Student record not found.", "danger")
         return redirect(url_for("student_login"))
-    return render_template("my_profile.html", student=dict(row))
+    latest_request = None
+    if req_row:
+        latest_request = dict(req_row)
+        try:
+            latest_request["changes_dict"] = json.loads(latest_request.get("requested_changes") or "{}")
+        except Exception:
+            latest_request["changes_dict"] = {}
+    return render_template("my_profile.html", student=dict(row), latest_request=latest_request)
+
+
+@app.route("/my-profile/request-edit", methods=["POST"])
+@student_login_required
+def my_profile_request_edit():
+    conn = get_db_connection()
+    row = conn.execute(
+        "SELECT * FROM students WHERE id = ?", (session["student_id"],)
+    ).fetchone()
+    if not row:
+        conn.close()
+        session.clear()
+        return redirect(url_for("student_login"))
+
+    student = dict(row)
+    editable_fields = [
+        "name", "gender", "phone", "email", "city", "state",
+        "class_name", "branch", "section", "semester",
+        "father_name", "mother_name", "guardian_name", "parent_phone",
+    ]
+    changes = {}
+    for field in editable_fields:
+        new_val = request.form.get(field, "").strip()
+        old_val = str(student.get(field) or "").strip()
+        if field == "semester" and new_val:
+            try:
+                new_val = str(int(new_val))
+            except ValueError:
+                continue
+        if new_val and new_val != old_val:
+            changes[field] = new_val
+
+    new_roll = request.form.get("roll_no", "").strip()
+    old_roll = (student.get("academic_details") or "").replace("Roll No:", "").strip()
+    if new_roll and new_roll != old_roll:
+        changes["academic_details"] = f"Roll No: {new_roll}"
+
+    reason = request.form.get("reason", "").strip()
+
+    if not changes:
+        conn.close()
+        flash("No changes detected in your information.", "info")
+        return redirect(url_for("my_profile"))
+
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    existing_pending = conn.execute(
+        "SELECT id FROM profile_change_requests WHERE student_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1",
+        (student["id"],),
+    ).fetchone()
+
+    if existing_pending:
+        conn.execute(
+            """
+            UPDATE profile_change_requests
+            SET student_name = ?, requested_changes = ?, reason = ?, created_at = ?
+            WHERE id = ?
+            """,
+            (student["name"], json.dumps(changes), reason, now_str, existing_pending["id"]),
+        )
+    else:
+        conn.execute(
+            """
+            INSERT INTO profile_change_requests
+            (student_id, student_usn, student_name, requested_changes, reason, status, created_at)
+            VALUES (?, ?, ?, ?, ?, 'pending', ?)
+            """,
+            (student["id"], student["usn"], student["name"], json.dumps(changes), reason, now_str),
+        )
+
+    conn.commit()
+    conn.close()
+    flash("Your correction request has been sent to the Admin for approval. Your profile will update once approved.", "success")
+    return redirect(url_for("my_profile"))
 
 
 @app.route("/my-profile/pdf")
@@ -661,7 +746,156 @@ def my_profile_excel():
 @login_required
 def dashboard():
     stats = _get_analytics_data()
-    return render_template("dashboard.html", **stats)
+    conn = get_db_connection()
+    pending_requests_count = conn.execute(
+        "SELECT COUNT(*) FROM profile_change_requests WHERE status = 'pending'"
+    ).fetchone()[0]
+    conn.close()
+    return render_template("dashboard.html", pending_requests_count=pending_requests_count, **stats)
+
+
+@app.route("/change-requests")
+@login_required
+def change_requests_page():
+    conn = get_db_connection()
+    rows = conn.execute(
+        "SELECT * FROM profile_change_requests ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, id DESC"
+    ).fetchall()
+    student_ids = list({r["student_id"] for r in rows})
+    students_map = {}
+    if student_ids:
+        placeholders = ",".join("?" for _ in student_ids)
+        for s in conn.execute(f"SELECT * FROM students WHERE id IN ({placeholders})", student_ids).fetchall():
+            students_map[s["id"]] = dict(s)
+    conn.close()
+
+    field_labels = {
+        "name": "Full Name",
+        "gender": "Gender",
+        "phone": "Mobile Number",
+        "email": "Email",
+        "city": "City",
+        "state": "State",
+        "class_name": "Class",
+        "branch": "Branch",
+        "section": "Division",
+        "semester": "Semester",
+        "father_name": "Father's Name",
+        "mother_name": "Mother's Name",
+        "guardian_name": "Guardian Name",
+        "parent_phone": "Parent Contact Number",
+        "academic_details": "Roll No / Academic Details",
+    }
+
+    pending_requests = []
+    history_requests = []
+    for r in rows:
+        item = dict(r)
+        try:
+            changes = json.loads(item.get("requested_changes") or "{}")
+        except Exception:
+            changes = {}
+        current_student = students_map.get(item["student_id"], {})
+        diffs = []
+        for k, new_val in changes.items():
+            diffs.append({
+                "field": k,
+                "label": field_labels.get(k, k.replace("_", " ").title()),
+                "old_val": current_student.get(k, "-"),
+                "new_val": new_val,
+            })
+        item["diffs"] = diffs
+        if item["status"] == "pending":
+            pending_requests.append(item)
+        else:
+            history_requests.append(item)
+
+    return render_template(
+        "change_requests.html",
+        pending_requests=pending_requests,
+        history_requests=history_requests,
+    )
+
+
+@app.route("/change-requests/<int:req_id>/approve", methods=["POST"])
+@login_required
+def approve_change_request(req_id):
+    conn = get_db_connection()
+    req_row = conn.execute("SELECT * FROM profile_change_requests WHERE id = ?", (req_id,)).fetchone()
+    if not req_row:
+        conn.close()
+        flash("Change request not found.", "danger")
+        return redirect(url_for("change_requests_page"))
+
+    req_data = dict(req_row)
+    if req_data["status"] != "pending":
+        conn.close()
+        flash("This request has already been reviewed.", "info")
+        return redirect(url_for("change_requests_page"))
+
+    try:
+        changes = json.loads(req_data.get("requested_changes") or "{}")
+    except Exception:
+        changes = {}
+
+    allowed_cols = {
+        "name", "gender", "phone", "email", "city", "state",
+        "class_name", "branch", "section", "semester",
+        "father_name", "mother_name", "guardian_name", "parent_phone", "academic_details",
+    }
+    updates = []
+    params = []
+    for col, val in changes.items():
+        if col in allowed_cols:
+            updates.append(f"{col} = ?")
+            params.append(int(val) if col == "semester" else val)
+
+    if updates:
+        params.append(req_data["student_id"])
+        conn.execute(f"UPDATE students SET {', '.join(updates)} WHERE id = ?", params)
+
+    admin_name = session.get("admin_name") or session.get("admin_username") or "Admin"
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    admin_note = request.form.get("admin_note", "").strip()
+    conn.execute(
+        """
+        UPDATE profile_change_requests
+        SET status = 'approved', admin_note = ?, reviewed_at = ?, reviewed_by = ?
+        WHERE id = ?
+        """,
+        (admin_note, now_str, admin_name, req_id),
+    )
+    conn.commit()
+    conn.close()
+    flash(f"Approved and applied changes for {req_data['student_name']} ({req_data['student_usn']}).", "success")
+    return redirect(url_for("change_requests_page"))
+
+
+@app.route("/change-requests/<int:req_id>/reject", methods=["POST"])
+@login_required
+def reject_change_request(req_id):
+    conn = get_db_connection()
+    req_row = conn.execute("SELECT * FROM profile_change_requests WHERE id = ?", (req_id,)).fetchone()
+    if not req_row:
+        conn.close()
+        flash("Change request not found.", "danger")
+        return redirect(url_for("change_requests_page"))
+
+    admin_name = session.get("admin_name") or session.get("admin_username") or "Admin"
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    admin_note = request.form.get("admin_note", "").strip() or "Rejected by administrator"
+    conn.execute(
+        """
+        UPDATE profile_change_requests
+        SET status = 'rejected', admin_note = ?, reviewed_at = ?, reviewed_by = ?
+        WHERE id = ?
+        """,
+        (admin_note, now_str, admin_name, req_id),
+    )
+    conn.commit()
+    conn.close()
+    flash(f"Rejected change request for {req_row['student_name']}.", "warning")
+    return redirect(url_for("change_requests_page"))
 
 
 @app.route("/analytics")

@@ -107,6 +107,10 @@
                 <i class="bi bi-person-plus"></i>
                 <span class="gd-dock-tip">Add Student</span>
             </a>
+            <a href="/change-requests" {% if request.path.startswith('/change-requests') %}aria-current="page"{% endif %}>
+                <i class="bi bi-clipboard-check"></i>
+                <span class="gd-dock-tip">Edit Requests</span>
+            </a>
         </nav>
         {% elif session.get('student_id') %}
         <nav class="gd-dock gd-dock-side no-print" aria-label="Student shortcuts">

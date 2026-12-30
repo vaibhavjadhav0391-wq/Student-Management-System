@@ -63,6 +63,9 @@
             </span>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-warning rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#editRequestModal">
+                <i class="bi bi-pencil-square me-1"></i> Request Info Correction
+            </button>
             <button type="button" class="btn btn-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#idCardModal">
                 <i class="bi bi-person-badge me-1"></i> View ID Card
             </button>
@@ -77,6 +80,24 @@
             </a>
         </div>
     </div>
+
+    {% if latest_request %}
+    <div class="alert alert-{% if latest_request.status == 'pending' %}warning{% elif latest_request.status == 'approved' %}success{% else %}danger{% endif %} d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
+        <div>
+            {% if latest_request.status == 'pending' %}
+                <i class="bi bi-hourglass-split me-1"></i>
+                <strong>Correction Request Pending Admin Approval</strong> (Submitted {{ latest_request.created_at }}). Changes will appear once approved by Admin.
+            {% elif latest_request.status == 'approved' %}
+                <i class="bi bi-check-circle-fill me-1"></i>
+                <strong>Your Last Correction Request Was Approved</strong> on {{ latest_request.reviewed_at }}{% if latest_request.admin_note %} — Note: {{ latest_request.admin_note }}{% endif %}.
+            {% else %}
+                <i class="bi bi-x-circle-fill me-1"></i>
+                <strong>Your Last Correction Request Was Rejected</strong> on {{ latest_request.reviewed_at }}{% if latest_request.admin_note %} — Reason: {{ latest_request.admin_note }}{% endif %}.
+            {% endif %}
+        </div>
+        <span class="badge bg-dark text-uppercase">{{ latest_request.status }}</span>
+    </div>
+    {% endif %}
 
     <!-- Profile Header Card -->
     <div class="card gd-panel p-4 mb-4">
@@ -157,6 +178,108 @@
 {% endblock %}
 
 {% block modals %}
+<!-- Request Info Correction Modal -->
+<div class="modal fade" id="editRequestModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <form method="POST" action="/my-profile/request-edit">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-pencil-square me-2 text-primary"></i>Request Profile Information Correction
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info small py-2 mb-3">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Update only the fields that are incorrect. Your changes will be applied after <strong>Admin approval</strong>.
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Enrollment No (Read-only)</label>
+                            <input type="text" class="form-control" value="{{ student.usn }}" readonly disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Full Name</label>
+                            <input type="text" name="name" class="form-control" value="{{ student.name }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Roll No</label>
+                            <input type="text" name="roll_no" class="form-control" value="{{ (student.academic_details or '').replace('Roll No:', '').strip() }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Gender</label>
+                            <select name="gender" class="form-select">
+                                <option value="Male" {% if student.gender == 'Male' %}selected{% endif %}>Male</option>
+                                <option value="Female" {% if student.gender == 'Female' %}selected{% endif %}>Female</option>
+                                <option value="Other" {% if student.gender == 'Other' %}selected{% endif %}>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Mobile Number</label>
+                            <input type="text" name="phone" class="form-control" value="{{ student.phone }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Email</label>
+                            <input type="email" name="email" class="form-control" value="{{ student.email }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">City</label>
+                            <input type="text" name="city" class="form-control" value="{{ student.city or 'Chh. Sambhajinagar' }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">State</label>
+                            <input type="text" name="state" class="form-control" value="{{ student.state or 'Maharashtra' }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Class</label>
+                            <input type="text" name="class_name" class="form-control" value="{{ student.class_name }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Branch</label>
+                            <input type="text" name="branch" class="form-control" value="{{ student.branch or student.department }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Division</label>
+                            <input type="text" name="section" class="form-control" value="{{ student.section }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Semester</label>
+                            <input type="number" name="semester" min="1" max="8" class="form-control" value="{{ student.semester }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Father's Name</label>
+                            <input type="text" name="father_name" class="form-control" value="{{ student.father_name }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Mother's Name</label>
+                            <input type="text" name="mother_name" class="form-control" value="{{ student.mother_name }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Guardian Name</label>
+                            <input type="text" name="guardian_name" class="form-control" value="{{ student.guardian_name or student.father_name }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Parent Contact Number</label>
+                            <input type="text" name="parent_phone" class="form-control" value="{{ student.parent_phone }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Reason for Change (optional)</label>
+                            <input type="text" name="reason" class="form-control" placeholder="e.g. Spelling mistake in name or updated mobile number">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-send-check me-1"></i> Submit Request to Admin
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Lanyard Badge ID Card Modal (placed at body level so backdrop never covers it) -->
 <div class="modal fade no-print" id="idCardModal" data-bs-backdrop="false" tabindex="-1" aria-labelledby="idCardModalLabel" aria-hidden="true" style="z-index: 2000; background: rgba(15, 14, 13, 0.72); backdrop-filter: blur(8px);">
     <div class="modal-dialog modal-lg modal-dialog-centered">

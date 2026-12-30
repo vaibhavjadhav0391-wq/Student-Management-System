@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Student Edit Requests - Admin Approval{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-clipboard-check me-2 text-primary"></i>Student Profile Edit Requests</h2>
+            <p class="text-muted small mb-0">Review and approve or reject student information correction requests</p>
+        </div>
+        <a href="/dashboard" class="btn btn-outline-dark rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Pending Requests -->
+    <div class="card gd-panel p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Pending Approval ({{ pending_requests|length }})</h5>
+        </div>
+
+        {% if pending_requests %}
+        <div class="row g-3">
+            {% for req in pending_requests %}
+            <div class="col-12">
+                <div class="card stat-card p-3 border">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                        <div>
+                            <h6 class="fw-bold mb-0">{{ req.student_name }} <span class="badge bg-primary ms-1">{{ req.student_usn }}</span></h6>
+                            <small class="text-muted">Requested at {{ req.created_at }}{% if req.reason %} &bull; Reason: <strong>{{ req.reason }}</strong>{% endif %}</small>
+                        </div>
+                        <span class="badge bg-warning text-dark">Pending</span>
+                    </div>
+
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm table-bordered align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 22%;">Field</th>
+                                    <th style="width: 39%;">Current Value</th>
+                                    <th style="width: 39%;">Requested New Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in req.diffs %}
+                                <tr>
+                                    <td class="fw-semibold">{{ d.label }}</td>
+                                    <td class="text-muted">{{ d.old_val or '-' }}</td>
+                                    <td class="fw-bold text-success">{{ d.new_val }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 justify-content-end">
+                        <form method="POST" action="/change-requests/{{ req.id }}/reject" class="d-flex gap-2">
+                            <input type="text" name="admin_note" class="form-control form-control-sm" placeholder="Optional rejection reason" style="max-width: 220px;">
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                <i class="bi bi-x-circle me-1"></i> Reject
+                            </button>
+                        </form>
+                        <form method="POST" action="/change-requests/{{ req.id }}/approve" class="d-flex gap-2">
+                            <input type="text" name="admin_note" class="form-control form-control-sm" placeholder="Optional approval note" style="max-width: 200px;">
+                            <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">
+                                <i class="bi bi-check-circle me-1"></i> Approve &amp; Update
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+            <i class="bi bi-check2-all fs-2 d-block mb-1 text-success"></i>
+            No pending edit requests right now.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Reviewed History -->
+    <div class="card gd-panel p-4">
+        <h5 class="fw-bold mb-3">Reviewed History ({{ history_requests|length }})</h5>
+        {% if history_requests %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Enrollment No</th>
+                        <th>Changed Fields</th>
+                        <th>Status</th>
+                        <th>Reviewed By / At</th>
+                        <th>Admin Note</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in history_requests %}
+                    <tr>
+                        <td class="fw-semibold">{{ req.student_name }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ req.student_usn }}</span></td>
+                        <td class="small">
+                            {% for d in req.diffs %}
+                            <div><strong>{{ d.label }}:</strong> {{ d.new_val }}</div>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if req.status == 'approved' %}success{% else %}danger{% endif %} text-uppercase">
+                                {{ req.status }}
+                            </span>
+                        </td>
+                        <td class="small text-muted">{{ req.reviewed_by or 'Admin' }}<br>{{ req.reviewed_at }}</td>
+                        <td class="small">{{ req.admin_note or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">No reviewed requests yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
