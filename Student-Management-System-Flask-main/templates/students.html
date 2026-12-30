@@ -157,19 +157,19 @@
                                     <img src="{{ url_for('static', filename='images/default-avatar.svg') }}" class="table-avatar" alt="Avatar">
                                     {% endif %}
                                     <div>
-                                        <div class="fw-semibold">{{ s.name }}</div>
-                                        <div class="small text-muted">{{ s.email }}</div>
+                                        <div class="fw-semibold">{{ s.name | highlight(filters.search) }}</div>
+                                        <div class="small text-muted">{{ s.email | highlight(filters.search) }}</div>
                                     </div>
                                 </div>
                             </td>
-                            <td><span class="badge bg-light text-dark border">{{ s.usn }}</span></td>
-                            <td>{{ s.class_name or '-' }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ s.usn | highlight(filters.search) }}</span></td>
+                            <td>{{ (s.class_name or '-') | highlight(filters.search) }}</td>
                             <td>
-                                <div>{{ s.branch or s.department }}</div>
-                                <small class="text-muted">{{ s.department }}</small>
+                                <div>{{ (s.branch or s.department) | highlight(filters.search) }}</div>
+                                <small class="text-muted">{{ s.department | highlight(filters.search) }}</small>
                             </td>
                             <td>Sem {{ s.semester }} &bull; {{ s.section }}</td>
-                            <td>{{ s.phone }}</td>
+                            <td>{{ s.phone | highlight(filters.search) }}</td>
                             <td class="no-print text-end">
                                 <div class="btn-group btn-group-sm">
                                     <a href="/student-profile/{{ s.id }}" class="btn btn-outline-primary" title="View Profile">

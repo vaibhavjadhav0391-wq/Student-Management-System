@@ -34,6 +34,7 @@ from modules.search import (
     smart_search_students,
     get_filtered_students,
     get_filter_options,
+    normalize_search_query,
 )
 from modules.voice import transcribe_audio_file
 from modules.ai_assistant import ask_groq_student_assistant
@@ -55,6 +56,31 @@ app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 init_db()
+
+
+@app.template_filter("highlight")
+def highlight_filter(value, query):
+    """Highlight matched search terms safely in server-rendered HTML."""
+    from markupsafe import Markup, escape
+    import re as _re
+
+    text = "" if value is None else str(value)
+    escaped = str(escape(text))
+    if not query or not text:
+        return Markup(escaped)
+
+    terms = []
+    for cand in normalize_search_query(str(query)):
+        for tok in cand.split():
+            if len(tok) >= 2 and tok not in terms:
+                terms.append(tok)
+    if not terms:
+        return Markup(escaped)
+
+    terms.sort(key=len, reverse=True)
+    pattern = _re.compile("(" + "|".join(_re.escape(t) for t in terms) + ")", _re.IGNORECASE)
+    highlighted = pattern.sub(r'<mark class="search-highlight">\1</mark>', escaped)
+    return Markup(highlighted)
 
 
 def _allowed_image(filename: str) -> bool:
@@ -256,7 +282,12 @@ def api_search():
         }
         for s in results[:25]
     ]
-    return jsonify({"query": q, "count": len(results), "results": payload})
+    return jsonify({
+        "query": q,
+        "highlight_terms": normalize_search_query(q) if q else [],
+        "count": len(results),
+        "results": payload,
+    })
 
 
 @app.route("/api/voice-search", methods=["POST"])
@@ -308,6 +339,7 @@ def api_voice_search():
 
     return jsonify({
         "recognized_text": recognized_text,
+        "highlight_terms": normalize_search_query(recognized_text),
         "language": transcription.get("language", language),
         "engine": transcription.get("engine", "local"),
         "count": len(matches),

@@ -72,15 +72,15 @@
                     <div class="card stat-card p-3 h-100">
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <div>
-                                <h6 class="fw-bold mb-0">{{ s.name }}</h6>
-                                <small class="text-primary fw-semibold">{{ s.usn }}</small>
+                                <h6 class="fw-bold mb-0">{{ s.name | highlight(query) }}</h6>
+                                <small class="text-primary fw-semibold">{{ s.usn | highlight(query) }}</small>
                             </div>
-                            <span class="badge bg-primary-subtle text-primary">{{ s.department }}</span>
+                            <span class="badge bg-primary-subtle text-primary">{{ s.department | highlight(query) }}</span>
                         </div>
                         <div class="small text-muted mb-3">
-                            <div>Class: {{ s.class_name or '-' }} | Branch: {{ s.branch or '-' }}</div>
-                            <div>Mobile: {{ s.phone }}</div>
-                            <div>Email: {{ s.email }}</div>
+                            <div>Class: {{ (s.class_name or '-') | highlight(query) }} | Branch: {{ (s.branch or '-') | highlight(query) }}</div>
+                            <div>Mobile: {{ s.phone | highlight(query) }}</div>
+                            <div>Email: {{ s.email | highlight(query) }}</div>
                         </div>
                         <a href="/student-profile/{{ s.id }}" class="btn btn-sm btn-outline-primary mt-auto">View Full Profile</a>
                     </div>
@@ -107,9 +107,35 @@ document.addEventListener("DOMContentLoaded", function () {
     const input = document.getElementById("smartSearchInput");
     const container = document.getElementById("smartResultsContainer");
 
-    function renderSmartResults(query, results) {
+    function escHtml(str) {
+        return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function highlightText(str, query, extraTerms) {
+        const raw = String(str ?? "");
+        const escaped = escHtml(raw);
+        const tokens = new Set();
+        const addTokens = (txt) => {
+            String(txt || "").trim().split(/\s+/).forEach(t => {
+                const clean = t.replace(/[.,!?;:"'`~]+/g, "");
+                if (clean.length >= 2) tokens.add(clean);
+            });
+        };
+        if (Array.isArray(extraTerms) && extraTerms.length) {
+            extraTerms.forEach(addTokens);
+        } else {
+            addTokens(query);
+        }
+        if (!tokens.size) return escaped;
+        const sorted = Array.from(tokens).sort((a, b) => b.length - a.length)
+            .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+        const re = new RegExp(`(${sorted.join("|")})`, "gi");
+        return escaped.replace(re, '<mark class="search-highlight">$1</mark>');
+    }
+
+    function renderSmartResults(query, results, highlightTerms) {
         if (!results.length) {
-            container.innerHTML = `<div class="alert alert-warning"><i class="bi bi-exclamation-circle me-2"></i>No student found matching "<strong>${query}</strong>".</div>`;
+            container.innerHTML = `<div class="alert alert-warning"><i class="bi bi-exclamation-circle me-2"></i>No student found matching "<strong>${escHtml(query)}</strong>".</div>`;
             return;
         }
         container.innerHTML = `
@@ -120,15 +146,15 @@ document.addEventListener("DOMContentLoaded", function () {
                         <div class="card stat-card p-3 h-100">
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <div>
-                                    <h6 class="fw-bold mb-0">${s.name}</h6>
-                                    <small class="text-primary fw-semibold">${s.usn}</small>
+                                    <h6 class="fw-bold mb-0">${highlightText(s.name, query, highlightTerms)}</h6>
+                                    <small class="text-primary fw-semibold">${highlightText(s.usn, query, highlightTerms)}</small>
                                 </div>
-                                <span class="badge bg-primary-subtle text-primary">${s.department}</span>
+                                <span class="badge bg-primary-subtle text-primary">${highlightText(s.department, query, highlightTerms)}</span>
                             </div>
                             <div class="small text-muted mb-3">
-                                <div>Class: ${s.class_name || '-'} | Branch: ${s.branch || '-'}</div>
-                                <div>Mobile: ${s.phone}</div>
-                                <div>Email: ${s.email}</div>
+                                <div>Class: ${highlightText(s.class_name || '-', query, highlightTerms)} | Branch: ${highlightText(s.branch || '-', query, highlightTerms)}</div>
+                                <div>Mobile: ${highlightText(s.phone, query, highlightTerms)}</div>
+                                <div>Email: ${highlightText(s.email, query, highlightTerms)}</div>
                             </div>
                             <a href="/student-profile/${s.id}" class="btn btn-sm btn-outline-primary mt-auto">View Full Profile</a>
                         </div>
@@ -140,7 +166,7 @@ document.addEventListener("DOMContentLoaded", function () {
     async function doSearch(q) {
         const resp = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
         const data = await resp.json();
-        renderSmartResults(q, data.results || []);
+        renderSmartResults(q, data.results || [], data.highlight_terms || []);
     }
 
     form.addEventListener("submit", function (e) {
@@ -154,7 +180,7 @@ document.addEventListener("DOMContentLoaded", function () {
         langSelectId: "smartVoiceLang",
         statusBoxId: "smartVoiceStatus",
         onResults: function (data) {
-            renderSmartResults(data.recognized_text, data.results || []);
+            renderSmartResults(data.recognized_text, data.results || [], data.highlight_terms || []);
         }
     });
 

@@ -78,13 +78,18 @@ def normalize_search_query(query: str) -> list[str]:
     # Remove common voice command filler phrases
     fillers = [
         r"\bsearch\s+for\b", r"\bsearch\s+student\b", r"\bfind\s+student\b",
-        r"\bshow\s+me\b", r"\broll\s+number\b", r"\busn\s+number\b",
-        r"\bstudent\s+name\b", r"\bsearch\b", r"\bfind\b",
-        r"विद्यार्थी\s+शोधा", r"रोल\s+नंबर", r"नाव\s+शोधा", r"शोधा", r"दाखवा",
+        r"\bshow\s+me\b", r"\btell\s+me\b", r"\bgive\s+me\b",
+        r"\bnot\s+roll\s+number\b", r"\bnot\s+enrollment\s+number\b",
+        r"\bthat\s+means\b", r"\benroll?ment\s+number\b", r"\benroll?ment\s+no\b",
+        r"\broll\s+number\b", r"\broll\s+no\b", r"\busn\s+number\b",
+        r"\bstudent\s+name\b", r"\bwho\s+is\b",
+        r"\b(search|find|show|enroll?ment|roll|number|usn|student|name|please|means|not|that|this|the|is|are|of|for|with|whose|a|an)\b",
+        r"विद्यार्थी\s+शोधा", r"एनरोलमेंट\s+नंबर", r"रोल\s+नंबर", r"नाव\s+शोधा", r"शोधा", r"दाखवा", r"कोण\s+आहे",
     ]
     lowered = cleaned.lower()
     for pat in fillers:
-        lowered = re.sub(pat, " ", lowered, flags=re.IGNORECASE).strip()
+        lowered = re.sub(pat, " ", lowered, flags=re.IGNORECASE)
+    lowered = re.sub(r"\s+", " ", lowered).strip()
 
     candidates = []
     if lowered:
@@ -98,6 +103,13 @@ def normalize_search_query(query: str) -> list[str]:
     joined_digits = " ".join(digit_tokens).strip()
     if joined_digits and joined_digits not in candidates:
         candidates.append(joined_digits)
+
+    # Extract embedded numeric / alphanumeric ID tokens from conversational voice queries
+    id_tokens = re.findall(r"\b[a-z0-9]*\d[a-z0-9]*\b", joined_digits)
+    for tok in id_tokens:
+        if len(tok) >= 2 and tok not in candidates:
+            candidates.append(tok)
+
     # Compact alphanumeric version for spoken roll numbers like "1 s v 2 3 a i 0 0 1"
     compact = re.sub(r"\s+", "", joined_digits)
     if compact and len(compact) >= 3 and compact not in candidates:
@@ -167,9 +179,13 @@ def smart_search_students(query: str, students: list[dict], threshold: int = 70)
         return digit_fuzzy
 
     # 3. Text / Name / Branch / Department search with RapidFuzz typo tolerance
+    short_single = all(len(q) <= 6 and " " not in q for q in candidates)
+    effective_threshold = max(threshold, 78) if short_single else threshold
+
     scored = []
     for s in students:
         name = (s.get("name") or "").lower()
+        name_words = name.split()
         usn = (s.get("usn") or "").lower()
         phone = (s.get("phone") or "").lower()
         email = (s.get("email") or "").lower()
@@ -186,23 +202,40 @@ def smart_search_students(query: str, students: list[dict], threshold: int = 70)
             if q == name:
                 best_score = max(best_score, 100)
                 continue
+            if q in name_words:
+                best_score = max(best_score, 98)
+                continue
             if any(q in field for field in searchable_fields if field):
                 best_score = max(best_score, 92)
                 continue
 
+            word_best = max(
+                (
+                    min(90, fuzz.ratio(q, w) + (4 if q and w and q[0] == w[0] else 0))
+                    for w in name_words
+                ),
+                default=0,
+            )
             s_name = fuzz.WRatio(q, name)
             s_name_token = fuzz.token_set_ratio(q, name)
-            s_name_partial = fuzz.partial_ratio(q, name) if len(q) >= 4 else 0
+            s_name_partial = fuzz.partial_ratio(q, name) if len(q) >= 7 else 0
             s_branch = fuzz.WRatio(q, f"{dept} {branch} {cls}") if len(q) >= 3 else 0
 
-            score = max(s_name, s_name_token * 0.95, s_name_partial * 0.9, s_branch * 0.85)
+            score = max(word_best, s_name, s_name_token * 0.95, s_name_partial * 0.9, s_branch * 0.85)
             if score > best_score:
                 best_score = score
 
-        if best_score >= threshold:
+        if best_score >= effective_threshold:
             item = dict(s)
             item["_match_score"] = round(best_score, 1)
             scored.append(item)
+
+    if scored:
+        top_score = max(x["_match_score"] for x in scored)
+        if top_score >= 90:
+            scored = [x for x in scored if x["_match_score"] >= 88]
+        elif top_score >= 80:
+            scored = [x for x in scored if x["_match_score"] >= top_score - 6]
 
     scored.sort(key=lambda x: x["_match_score"], reverse=True)
     return scored

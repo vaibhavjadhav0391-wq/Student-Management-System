@@ -562,3 +562,15 @@ body.gd-app::before {
         backdrop-filter: none !important;
     }
 }
+
+.search-highlight {
+    background: rgba(250, 204, 21, 0.55);
+    color: inherit;
+    padding: 0 3px;
+    border-radius: 4px;
+    font-weight: 700;
+}
+[data-theme="dark"] .search-highlight {
+    background: rgba(250, 204, 21, 0.35);
+    color: #fff6e9;
+}
