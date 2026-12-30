@@ -28,7 +28,9 @@
     <div class="card stat-card p-4 mb-4">
         <div class="d-flex flex-column flex-md-row align-items-center gap-4">
             {% if student.photo %}
-            <img src="{{ url_for('static', filename=student.photo) }}" alt="{{ student.name }}" class="profile-avatar">
+            {% set fallback_avatar = 'images/avatar-female.svg' if student.gender == 'Female' else ('images/avatar-male.svg' if student.gender == 'Male' else 'images/default-avatar.svg') %}
+            <img src="{{ url_for('static', filename=student.photo) }}" alt="{{ student.name }}" class="profile-avatar"
+                 onerror="this.onerror=null;this.src='{{ url_for('static', filename=fallback_avatar) }}';">
             {% elif student.gender == 'Female' %}
             <img src="{{ url_for('static', filename='images/avatar-female.svg') }}" alt="Female Student Avatar" class="profile-avatar">
             {% elif student.gender == 'Male' %}

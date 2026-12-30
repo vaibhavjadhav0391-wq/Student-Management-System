@@ -148,7 +148,9 @@
                             <td>
                                 <div class="d-flex align-items-center gap-2">
                                     {% if s.photo %}
-                                    <img src="{{ url_for('static', filename=s.photo) }}" class="table-avatar" alt="{{ s.name }}">
+                                    {% set fallback_avatar = 'images/avatar-female.svg' if s.gender == 'Female' else ('images/avatar-male.svg' if s.gender == 'Male' else 'images/default-avatar.svg') %}
+                                    <img src="{{ url_for('static', filename=s.photo) }}" class="table-avatar" alt="{{ s.name }}"
+                                         onerror="this.onerror=null;this.src='{{ url_for('static', filename=fallback_avatar) }}';">
                                     {% elif s.gender == 'Female' %}
                                     <img src="{{ url_for('static', filename='images/avatar-female.svg') }}" class="table-avatar" alt="Female Avatar">
                                     {% elif s.gender == 'Male' %}
