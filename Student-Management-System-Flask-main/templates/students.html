@@ -149,6 +149,10 @@
                                 <div class="d-flex align-items-center gap-2">
                                     {% if s.photo %}
                                     <img src="{{ url_for('static', filename=s.photo) }}" class="table-avatar" alt="{{ s.name }}">
+                                    {% elif s.gender == 'Female' %}
+                                    <img src="{{ url_for('static', filename='images/avatar-female.svg') }}" class="table-avatar" alt="Female Avatar">
+                                    {% elif s.gender == 'Male' %}
+                                    <img src="{{ url_for('static', filename='images/avatar-male.svg') }}" class="table-avatar" alt="Male Avatar">
                                     {% else %}
                                     <img src="{{ url_for('static', filename='images/default-avatar.svg') }}" class="table-avatar" alt="Avatar">
                                     {% endif %}

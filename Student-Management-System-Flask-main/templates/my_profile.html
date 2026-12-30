@@ -83,6 +83,10 @@
         <div class="d-flex flex-column flex-md-row align-items-center gap-4">
             {% if student.photo %}
             <img src="{{ url_for('static', filename=student.photo) }}" alt="{{ student.name }}" class="profile-avatar">
+            {% elif student.gender == 'Female' %}
+            <img src="{{ url_for('static', filename='images/avatar-female.svg') }}" alt="Female Student Avatar" class="profile-avatar">
+            {% elif student.gender == 'Male' %}
+            <img src="{{ url_for('static', filename='images/avatar-male.svg') }}" alt="Male Student Avatar" class="profile-avatar">
             {% else %}
             <img src="{{ url_for('static', filename='images/default-avatar.svg') }}" alt="Student Avatar" class="profile-avatar">
             {% endif %}
@@ -99,28 +103,45 @@
         </div>
     </div>
 
-    <!-- Details Grid -->
+    <!-- Details Grid (2x2 format) -->
     <div class="row g-4">
-        <div class="col-lg-7">
+        <div class="col-md-6">
             <div class="card gd-panel p-4 h-100">
-                <h5 class="fw-bold mb-3"><i class="bi bi-person-lines-fill me-2" style="color: var(--gd-teal);"></i>Student Information</h5>
+                <h5 class="fw-bold mb-3"><i class="bi bi-person-lines-fill me-2" style="color: var(--gd-teal);"></i>Personal Information</h5>
                 <table class="table table-sm mb-0">
                     <tr><th class="text-muted w-40">Name</th><td class="fw-semibold">{{ student.name }}</td></tr>
                     <tr><th class="text-muted">Roll No</th><td>{{ (student.academic_details or '').replace('Roll No:', '').strip() or '-' }}</td></tr>
-                    <tr><th class="text-muted">Division</th><td>{{ student.section or '-' }}</td></tr>
-                    <tr><th class="text-muted">Class</th><td>{{ student.class_name or '-' }}</td></tr>
-                    <tr><th class="text-muted">Enrollment No</th><td>{{ student.usn }}</td></tr>
-                    <tr><th class="text-muted">Branch</th><td>{{ student.branch or student.department or '-' }}</td></tr>
-                    <tr><th class="text-muted">Mobile Number</th><td>{{ student.phone or '-' }}</td></tr>
-                    <tr><th class="text-muted">Email</th><td>{{ student.email or '-' }}</td></tr>
                     <tr><th class="text-muted">Gender</th><td>{{ student.gender or '-' }}</td></tr>
                     <tr><th class="text-muted">Academic Year</th><td>2026-27</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card gd-panel p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-telephone-fill me-2" style="color: var(--gd-teal);"></i>Contact Information</h5>
+                <table class="table table-sm mb-0">
+                    <tr><th class="text-muted w-40">Mobile Number</th><td>{{ student.phone or '-' }}</td></tr>
+                    <tr><th class="text-muted">Email</th><td>{{ student.email or '-' }}</td></tr>
+                    <tr><th class="text-muted">City</th><td>{{ student.city or 'Chh. Sambhajinagar' }}</td></tr>
                     <tr><th class="text-muted">State</th><td>{{ student.state or 'Maharashtra' }}</td></tr>
                 </table>
             </div>
         </div>
 
-        <div class="col-lg-5">
+        <div class="col-md-6">
+            <div class="card gd-panel p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-mortarboard-fill me-2" style="color: var(--gd-teal);"></i>Academic Information</h5>
+                <table class="table table-sm mb-0">
+                    <tr><th class="text-muted w-40">Enrollment No</th><td>{{ student.usn }}</td></tr>
+                    <tr><th class="text-muted">Class</th><td>{{ student.class_name or '-' }}</td></tr>
+                    <tr><th class="text-muted">Branch</th><td>{{ student.branch or student.department or '-' }}</td></tr>
+                    <tr><th class="text-muted">Division / Sem</th><td>Div {{ student.section or '-' }} &bull; Sem {{ student.semester }}</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-md-6">
             <div class="card gd-panel p-4 h-100">
                 <h5 class="fw-bold mb-3"><i class="bi bi-people-fill me-2" style="color: var(--gd-teal);"></i>Parent / Guardian Information</h5>
                 <table class="table table-sm mb-0">

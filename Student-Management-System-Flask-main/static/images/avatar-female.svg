@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="fBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fce7f3"/>
+      <stop offset="100%" stop-color="#fbcfe8"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="64" fill="url(#fBg)"/>
+  <!-- Long Hair Back -->
+  <path d="M34 56 C34 28 48 20 64 20 C80 20 94 28 94 56 L96 92 C86 96 42 96 32 92 Z" fill="#1e293b"/>
+  <!-- Shoulders / Top -->
+  <path d="M22 122 C26 95 43 85 64 85 C85 85 102 95 106 122 Z" fill="#09644f"/>
+  <!-- Neck -->
+  <rect x="56" y="72" width="16" height="16" rx="6" fill="#f1c29b"/>
+  <!-- Face -->
+  <circle cx="64" cy="53" r="23" fill="#f7d3b5"/>
+  <!-- Front Hair -->
+  <path d="M40 50 C42 32 54 27 64 27 C74 27 86 32 88 50 C81 40 72 37 64 38 C56 37 47 40 40 50 Z" fill="#1e293b"/>
+  <!-- Eyes, Bindi & Smile -->
+  <circle cx="64" cy="45" r="1.6" fill="#be123c"/>
+  <circle cx="55" cy="54" r="2.3" fill="#1e293b"/>
+  <circle cx="73" cy="54" r="2.3" fill="#1e293b"/>
+  <path d="M57 64 Q64 69 71 64" fill="none" stroke="#9a5b3b" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
