@@ -46,9 +46,10 @@ STUDENT_EXPORT_COLUMNS = [
     ("state", "State"),
     ("pincode", "Pincode"),
     ("academic_details", "Academic Details"),
-    ("father_name", "Father Name"),
-    ("mother_name", "Mother Name"),
-    ("parent_phone", "Parent Phone"),
+    ("father_name", "Father's Name"),
+    ("mother_name", "Mother's Name"),
+    ("guardian_name", "Guardian Name"),
+    ("parent_phone", "Parent Contact Number"),
     ("github", "GitHub"),
     ("linkedin", "LinkedIn"),
 ]
@@ -390,27 +391,25 @@ def generate_single_student_pdf(student: dict, photo_abs_path: str | None = None
         elements.append(t)
         elements.append(Spacer(1, 6))
 
-    _add_section("Personal Information", [
-        ["Full Name", student.get("name") or "-"],
-        ["Enrollment No / USN", student.get("usn") or "-"],
-        ["Gender", student.get("gender") or "-"],
-        ["Date of Birth", student.get("dob") or "-"],
-        ["Blood Group", student.get("blood_group") or "-"],
-    ])
-
-    _add_section("Contact Information", [
-        ["Email", student.get("email") or "-"],
-        ["Mobile Number", student.get("phone") or "-"],
-        ["City / State", f"{student.get('city') or 'Chh. Sambhajinagar'}, {student.get('state') or 'Maharashtra'}"],
-    ])
-
-    _add_section("Academic Information", [
+    _add_section("Student Information", [
+        ["Name", student.get("name") or "-"],
+        ["Roll No", (student.get("academic_details") or "").replace("Roll No:", "").strip() or "-"],
+        ["Division", student.get("section") or "-"],
         ["Class", student.get("class_name") or "-"],
-        ["Branch", student.get("branch") or "-"],
-        ["Department", student.get("department") or "-"],
-        ["Semester & Section", f"Semester {student.get('semester') or '-'} | Section {student.get('section') or '-'}"],
-        ["Batch", student.get("batch") or "-"],
-        ["Academic Details", student.get("academic_details") or "-"],
+        ["Enrollment No", student.get("usn") or "-"],
+        ["Branch", student.get("branch") or student.get("department") or "-"],
+        ["Mobile Number", student.get("phone") or "-"],
+        ["Email", student.get("email") or "-"],
+        ["Gender", student.get("gender") or "-"],
+        ["Academic Year", "2026-27"],
+        ["State", student.get("state") or "Maharashtra"],
+    ])
+
+    _add_section("Parent / Guardian Information", [
+        ["Father's Name", student.get("father_name") or "-"],
+        ["Mother's Name", student.get("mother_name") or "-"],
+        ["Guardian Name", student.get("guardian_name") or student.get("father_name") or "-"],
+        ["Parent Contact Number", student.get("parent_phone") or "-"],
     ])
 
     doc.build(

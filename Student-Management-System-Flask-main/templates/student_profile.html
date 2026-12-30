@@ -47,39 +47,33 @@
 
     <!-- Details Grid -->
     <div class="row g-4">
-        <div class="col-md-6">
+        <div class="col-lg-7">
             <div class="card stat-card p-4 h-100">
-                <h5 class="fw-bold text-primary mb-3"><i class="bi bi-person-lines-fill me-2"></i>Personal Information</h5>
+                <h5 class="fw-bold mb-3"><i class="bi bi-person-lines-fill me-2" style="color: var(--gd-teal);"></i>Student Information</h5>
                 <table class="table table-sm mb-0">
-                    <tr><th class="text-muted w-40">Gender</th><td>{{ student.gender }}</td></tr>
-                    <tr><th class="text-muted">Date of Birth</th><td>{{ student.dob }}</td></tr>
-                    <tr><th class="text-muted">Blood Group</th><td>{{ student.blood_group }}</td></tr>
-                </table>
-            </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="card stat-card p-4 h-100">
-                <h5 class="fw-bold text-primary mb-3"><i class="bi bi-telephone-fill me-2"></i>Contact Information</h5>
-                <table class="table table-sm mb-0">
-                    <tr><th class="text-muted w-40">Email</th><td>{{ student.email or '-' }}</td></tr>
+                    <tr><th class="text-muted w-40">Name</th><td class="fw-semibold">{{ student.name }}</td></tr>
+                    <tr><th class="text-muted">Roll No</th><td>{{ (student.academic_details or '').replace('Roll No:', '').strip() or '-' }}</td></tr>
+                    <tr><th class="text-muted">Division</th><td>{{ student.section or '-' }}</td></tr>
+                    <tr><th class="text-muted">Class</th><td>{{ student.class_name or '-' }}</td></tr>
+                    <tr><th class="text-muted">Enrollment No</th><td>{{ student.usn }}</td></tr>
+                    <tr><th class="text-muted">Branch</th><td>{{ student.branch or student.department or '-' }}</td></tr>
                     <tr><th class="text-muted">Mobile Number</th><td>{{ student.phone or '-' }}</td></tr>
-                    <tr><th class="text-muted">City / State</th><td>{{ student.city or 'Chh. Sambhajinagar' }}{% if student.state %}, {{ student.state }}{% endif %}{% if student.pincode %} - {{ student.pincode }}{% endif %}</td></tr>
+                    <tr><th class="text-muted">Email</th><td>{{ student.email or '-' }}</td></tr>
+                    <tr><th class="text-muted">Gender</th><td>{{ student.gender or '-' }}</td></tr>
+                    <tr><th class="text-muted">Academic Year</th><td>2026-27</td></tr>
+                    <tr><th class="text-muted">State</th><td>{{ student.state or 'Maharashtra' }}</td></tr>
                 </table>
             </div>
         </div>
 
-        <div class="col-12">
+        <div class="col-lg-5">
             <div class="card stat-card p-4 h-100">
-                <h5 class="fw-bold text-primary mb-3"><i class="bi bi-mortarboard-fill me-2"></i>Academic Information</h5>
+                <h5 class="fw-bold mb-3"><i class="bi bi-people-fill me-2" style="color: var(--gd-teal);"></i>Parent / Guardian Information</h5>
                 <table class="table table-sm mb-0">
-                    <tr><th class="text-muted w-40">Class</th><td>{{ student.class_name or '-' }}</td></tr>
-                    <tr><th class="text-muted">Branch</th><td>{{ student.branch or '-' }}</td></tr>
-                    <tr><th class="text-muted">Department</th><td>{{ student.department }}</td></tr>
-                    <tr><th class="text-muted">Semester / Section</th><td>Sem {{ student.semester }} &bull; Section {{ student.section }}</td></tr>
-                    <tr><th class="text-muted">Batch</th><td>{{ student.batch }}</td></tr>
-                    <tr><th class="text-muted">Admission Date</th><td>{{ student.admission_date or '-' }}</td></tr>
-                    <tr><th class="text-muted">Academic Details</th><td>{{ student.academic_details or '-' }}</td></tr>
+                    <tr><th class="text-muted w-45">Father's Name</th><td>{{ student.father_name or '-' }}</td></tr>
+                    <tr><th class="text-muted">Mother's Name</th><td>{{ student.mother_name or '-' }}</td></tr>
+                    <tr><th class="text-muted">Guardian Name</th><td>{{ student.guardian_name or student.father_name or '-' }}</td></tr>
+                    <tr><th class="text-muted">Parent Contact Number</th><td>{{ student.parent_phone or '-' }}</td></tr>
                 </table>
             </div>
         </div>

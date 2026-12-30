@@ -694,6 +694,7 @@ def add_student():
         academic_details = request.form.get("academic_details", "").strip()
         father_name = request.form.get("father_name", "").strip()
         mother_name = request.form.get("mother_name", "").strip()
+        guardian_name = request.form.get("guardian_name", "").strip()
         parent_phone = request.form.get("parent_phone", "").strip()
         github = request.form.get("github", "").strip()
         linkedin = request.form.get("linkedin", "").strip()
@@ -721,14 +722,14 @@ def add_student():
                     name, usn, gender, dob, blood_group,
                     email, phone, address, city, state, pincode,
                     department, semester, section, batch,
-                    father_name, mother_name, parent_phone,
+                    father_name, mother_name, guardian_name, parent_phone,
                     github, linkedin,
                     class_name, branch, admission_date, academic_details, photo, created_at
                 ) VALUES (
                     ?,?,?,?,?,
                     ?,?,?,?,?,?,
                     ?,?,?,?,
-                    ?,?,?,
+                    ?,?,?,?,
                     ?,?,
                     ?,?,?,?,?,?
                 )
@@ -737,7 +738,7 @@ def add_student():
                     name, usn, gender, dob, blood_group,
                     email, phone, address, city, state, pincode,
                     department, int(semester), section, batch,
-                    father_name, mother_name, parent_phone,
+                    father_name, mother_name, guardian_name, parent_phone,
                     github, linkedin,
                     class_name, branch, admission_date, academic_details,
                     photo_path or "", datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -787,6 +788,7 @@ def edit_student(id):
         academic_details = request.form.get("academic_details", "").strip()
         father_name = request.form.get("father_name", "").strip()
         mother_name = request.form.get("mother_name", "").strip()
+        guardian_name = request.form.get("guardian_name", "").strip()
         parent_phone = request.form.get("parent_phone", "").strip()
         github = request.form.get("github", "").strip()
         linkedin = request.form.get("linkedin", "").strip()
@@ -815,7 +817,7 @@ def edit_student(id):
                     name=?, usn=?, gender=?, dob=?, blood_group=?,
                     email=?, phone=?, address=?, city=?, state=?, pincode=?,
                     department=?, semester=?, section=?, batch=?,
-                    father_name=?, mother_name=?, parent_phone=?,
+                    father_name=?, mother_name=?, guardian_name=?, parent_phone=?,
                     github=?, linkedin=?,
                     class_name=?, branch=?, admission_date=?, academic_details=?, photo=?
                 WHERE id=?
@@ -824,7 +826,7 @@ def edit_student(id):
                     name, usn, gender, dob, blood_group,
                     email, phone, address, city, state, pincode,
                     department, int(semester), section, batch,
-                    father_name, mother_name, parent_phone,
+                    father_name, mother_name, guardian_name, parent_phone,
                     github, linkedin,
                     class_name, branch, admission_date, academic_details, photo_path,
                     id,

@@ -128,6 +128,7 @@ def init_db():
         branch TEXT DEFAULT '',
         admission_date TEXT DEFAULT '',
         academic_details TEXT DEFAULT '',
+        guardian_name TEXT DEFAULT '',
         photo TEXT DEFAULT '',
         created_at TEXT DEFAULT ''
     )
@@ -152,6 +153,7 @@ def init_db():
         "branch": "TEXT DEFAULT ''",
         "admission_date": "TEXT DEFAULT ''",
         "academic_details": "TEXT DEFAULT ''",
+        "guardian_name": "TEXT DEFAULT ''",
         "photo": "TEXT DEFAULT ''",
         "created_at": "TEXT DEFAULT ''",
     }
