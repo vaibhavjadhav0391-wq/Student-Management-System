@@ -44,7 +44,6 @@ from modules.reports import (
     generate_single_student_excel,
     generate_students_pdf,
     generate_single_student_pdf,
-    generate_student_qr_png,
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -708,8 +707,7 @@ def my_profile_pdf():
         if os.path.exists(candidate):
             photo_abs = candidate
 
-    verify_url = request.url_root.rstrip("/") + url_for("verify_student_qr", usn=student["usn"])
-    pdf_io = generate_single_student_pdf(student, photo_abs_path=photo_abs, verify_url=verify_url)
+    pdf_io = generate_single_student_pdf(student, photo_abs_path=photo_abs)
     safe_usn = secure_filename(student["usn"]) or "my_profile"
     return send_file(
         pdf_io,
@@ -754,85 +752,6 @@ def dashboard():
     ).fetchone()[0]
     conn.close()
     return render_template("dashboard.html", pending_requests_count=pending_requests_count, **stats)
-
-
-@app.route("/student-qr/<path:usn>")
-def student_qr_image(usn):
-    is_admin = bool(session.get("admin_id"))
-    is_owner = bool(session.get("student_id") and str(session.get("student_usn", "")).strip() == usn.strip())
-    if not (is_admin or is_owner):
-        return Response("Forbidden", status=403)
-    verify_url = request.url_root.rstrip("/") + url_for("verify_student_qr", usn=usn.strip())
-    qr_io = generate_student_qr_png(verify_url)
-    return send_file(qr_io, mimetype="image/png")
-
-
-@app.route("/verify-student/<path:usn>")
-def verify_student_qr(usn):
-    clean_usn = usn.strip()
-    if session.get("admin_id"):
-        conn = get_db_connection()
-        row = conn.execute("SELECT id FROM students WHERE UPPER(usn) = UPPER(?)", (clean_usn,)).fetchone()
-        conn.close()
-        if not row:
-            flash(f"No student found for Enrollment No '{clean_usn}'.", "danger")
-            return redirect(url_for("qr_scanner_page"))
-        return redirect(url_for("student_profile", id=row["id"], verified="1"))
-
-    if session.get("student_id") and str(session.get("student_usn", "")).strip().upper() == clean_usn.upper():
-        return redirect(url_for("my_profile"))
-
-    flash("Please sign in as Admin to verify student ID cards.", "warning")
-    return redirect(url_for("login", next=url_for("verify_student_qr", usn=clean_usn)))
-
-
-@app.route("/qr-scanner")
-@login_required
-def qr_scanner_page():
-    return render_template("qr_scanner.html")
-
-
-@app.route("/api/verify-qr")
-@login_required
-def api_verify_qr():
-    raw_code = (request.args.get("code") or "").strip()
-    if not raw_code:
-        return jsonify({"ok": False, "error": "Empty QR code."}), 400
-
-    # Support full URL (e.g. https://host/verify-student/24511510357) or plain USN
-    if "/verify-student/" in raw_code:
-        candidate = raw_code.split("/verify-student/")[-1].split("?")[0].strip("/")
-    else:
-        candidate = raw_code
-
-    conn = get_db_connection()
-    row = conn.execute("SELECT * FROM students WHERE UPPER(usn) = UPPER(?)", (candidate,)).fetchone()
-    if not row and candidate.isdigit():
-        row = conn.execute("SELECT * FROM students WHERE id = ?", (int(candidate),)).fetchone()
-    conn.close()
-
-    if not row:
-        return jsonify({"ok": False, "error": f"No student record found for '{candidate}'."}), 404
-
-    s = dict(row)
-    return jsonify({
-        "ok": True,
-        "student": {
-            "id": s["id"],
-            "name": s["name"],
-            "usn": s["usn"],
-            "department": s["department"],
-            "class_name": s.get("class_name", ""),
-            "branch": s.get("branch", ""),
-            "semester": s["semester"],
-            "section": s["section"],
-            "phone": s["phone"],
-            "email": s["email"],
-            "gender": s.get("gender", ""),
-            "photo": s.get("photo", ""),
-            "profile_url": url_for("student_profile", id=s["id"], verified="1"),
-        },
-    })
 
 
 @app.route("/change-requests")
@@ -1305,8 +1224,7 @@ def download_pdf(id):
         if os.path.exists(candidate):
             photo_abs = candidate
 
-    verify_url = request.url_root.rstrip("/") + url_for("verify_student_qr", usn=student["usn"])
-    pdf_io = generate_single_student_pdf(student, photo_abs_path=photo_abs, verify_url=verify_url)
+    pdf_io = generate_single_student_pdf(student, photo_abs_path=photo_abs)
     safe_usn = secure_filename(student["usn"]) or f"student_{id}"
     return send_file(
         pdf_io,
