@@ -1,3 +1,4 @@
+import base64
 import os
 import tempfile
 import threading
@@ -91,6 +92,7 @@ def _transcribe_via_groq(file_path: str, language: str = "auto") -> dict:
     data = {
         "model": "whisper-large-v3-turbo",
         "response_format": "verbose_json",
+        "temperature": 0,
         "prompt": "Indian student name, Marathi name, or enrollment roll number like 24511510355, Arati Sonune, Ritesh Wavhale.",
     }
     if language in ("en", "mr"):
@@ -113,6 +115,38 @@ def _transcribe_via_groq(file_path: str, language: str = "auto") -> dict:
         "probability": 1.0,
         "engine": "groq-whisper",
     }
+
+
+def _transcribe_via_gemini(file_path: str, language: str = "auto") -> dict:
+    """Fallback multimodal audio transcription using Gemini when Whisper returns empty."""
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return {"text": "", "language": language, "probability": 0.0, "engine": "none"}
+
+    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    with open(file_path, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode("ascii")
+
+    lang_hint = "Marathi or English" if language == "auto" else ("Marathi" if language == "mr" else "English")
+    payload = {
+        "contents": [{
+            "role": "user",
+            "parts": [
+                {"text": f"Transcribe ONLY the spoken {lang_hint} student name or enrollment/roll number from this audio. Return just the spoken text with no extra words. If there is no speech, return empty string."},
+                {"inlineData": {"mimeType": "audio/webm", "data": b64}},
+            ],
+        }],
+        "generationConfig": {"temperature": 0, "maxOutputTokens": 64},
+    }
+    resp = requests.post(url, json=payload, timeout=25)
+    data = resp.json()
+    if resp.status_code != 200:
+        return {"text": "", "language": language, "probability": 0.0, "engine": "gemini-error"}
+    candidates = data.get("candidates") or []
+    parts = (candidates[0].get("content") or {}).get("parts") or [] if candidates else []
+    text = _clean_transcript("".join(p.get("text", "") for p in parts))
+    return {"text": text, "language": language, "probability": 1.0, "engine": "gemini-audio"}
 
 
 def transcribe_audio_file(file_storage, language: str = "auto") -> dict:
@@ -149,10 +183,20 @@ def transcribe_audio_file(file_storage, language: str = "auto") -> dict:
                 }
             except Exception:
                 if os.environ.get("GROQ_API_KEY", "").strip():
-                    return _transcribe_via_groq(tmp_path, language=language)
+                    res = _transcribe_via_groq(tmp_path, language=language)
+        if not res.get("text") and os.environ.get("GEMINI_API_KEY", "").strip():
+            gem = _transcribe_via_gemini(tmp_path, language=language)
+            if gem.get("text"):
+                return gem
+        return res
                 raise
 
-        return _transcribe_via_groq(tmp_path, language=language)
+        res = _transcribe_via_groq(tmp_path, language=language)
+        if not res.get("text") and os.environ.get("GEMINI_API_KEY", "").strip():
+            gem = _transcribe_via_gemini(tmp_path, language=language)
+            if gem.get("text"):
+                return gem
+        return res
     finally:
         if tmp_path and os.path.exists(tmp_path):
             try:

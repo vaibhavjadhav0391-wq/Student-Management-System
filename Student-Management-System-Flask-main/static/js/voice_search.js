@@ -1,8 +1,6 @@
 /**
- * Alexa/Siri-style Smart Voice Search controller.
- * Uses noiseSuppression + echoCancellation + autoGainControl, live Web Audio
- * silence detection (auto-stops 1.1s after you finish speaking, max 5.5s),
- * and sends clean audio to Whisper (/api/voice-search) for English & Marathi.
+ * Smart Voice Search controller with live mic level meter, noise suppression,
+ * auto-stop on silence, and Whisper + Gemini audio backend.
  */
 (function () {
     let mediaRecorder = null;
@@ -94,17 +92,24 @@
                     if (event.data && event.data.size > 0) audioChunks.push(event.data);
                 };
 
+                let maxRmsSeen = 0;
+
                 mediaRecorder.onstop = async () => {
                     const chunksCopy = audioChunks.slice();
+                    const hadAudio = maxRmsSeen > 0.003;
                     cleanupAudio();
 
                     if (chunksCopy.length === 0) {
-                        setStatus("No audio captured. Please speak closer to the microphone.", "warning");
+                        setStatus("No audio captured. Please check your microphone.", "warning");
+                        return;
+                    }
+                    if (!hadAudio) {
+                        setStatus('<i class="bi bi-mic-mute-fill me-1"></i> Your microphone appears muted or silent. Check Windows Sound input device.', "warning");
                         return;
                     }
 
                     setStatus('<span class="spinner-border spinner-border-sm me-2"></span>Recognizing speech...', "primary");
-                    const blob = new Blob(chunksCopy, { type: "audio/webm" });
+                    const blob = new Blob(chunksCopy, { type: mimeType || "audio/webm" });
                     const formData = new FormData();
                     formData.append("audio", blob, "voice_query.webm");
                     formData.append("language", langSelect ? langSelect.value : "auto");
@@ -133,7 +138,14 @@
                     }
                 };
 
-                // Live volume + Alexa-style auto-stop on silence
+                setStatus(
+                    '<div class="d-flex align-items-center justify-content-between gap-2">' +
+                    '<span><i class="bi bi-record-circle text-danger me-1"></i> Listening... Speak student name or roll number</span>' +
+                    '<div class="progress flex-shrink-0" style="width:90px;height:8px;"><div id="micLevelBar" class="progress-bar bg-danger" style="width:0%"></div></div>' +
+                    '</div>',
+                    "info"
+                );
+
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (AudioCtx) {
                     audioCtx = new AudioCtx();
@@ -156,14 +168,18 @@
                             sum += v * v;
                         }
                         const rms = Math.sqrt(sum / dataArray.length);
-                        const now = performance.now();
+                        if (rms > maxRmsSeen) maxRmsSeen = rms;
 
-                        if (rms > 0.025) {
+                        const bar = document.getElementById("micLevelBar");
+                        if (bar) bar.style.width = Math.min(100, Math.round(rms * 500)) + "%";
+
+                        const now = performance.now();
+                        if (rms > 0.012 && now - startTime > 300) {
                             spokeOnce = true;
                             silenceStart = 0;
-                        } else if (spokeOnce && now - startTime > 900) {
+                        } else if (spokeOnce && now - startTime > 1500) {
                             if (!silenceStart) silenceStart = now;
-                            if (now - silenceStart > 1050) {
+                            if (now - silenceStart > 1300) {
                                 stopRecording();
                                 return;
                             }
@@ -173,16 +189,14 @@
                     rafId = requestAnimationFrame(monitor);
                 }
 
-                mediaRecorder.start(200);
+                mediaRecorder.start();
                 isRecording = true;
                 micBtn.classList.add("mic-btn-recording");
                 micBtn.innerHTML = '<i class="bi bi-stop-fill"></i>';
-                setStatus('<i class="bi bi-record-circle text-danger me-1"></i> Listening... Speak student name or roll number (auto-stops when done).', "info");
 
-                // Safety cap: never hang longer than 5.5 seconds
                 maxTimer = setTimeout(() => {
                     if (isRecording) stopRecording();
-                }, 5500);
+                }, 6000);
             } catch (err) {
                 cleanupAudio();
                 if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
