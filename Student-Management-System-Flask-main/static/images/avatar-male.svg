@@ -1,22 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <defs>
-    <linearGradient id="mBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#dbeafe"/>
-      <stop offset="100%" stop-color="#bfdbfe"/>
+    <linearGradient id="pmBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="pmFg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1e293b"/>
     </linearGradient>
   </defs>
-  <circle cx="64" cy="64" r="64" fill="url(#mBg)"/>
-  <!-- Shoulders / Shirt -->
-  <path d="M20 122 C24 94 42 84 64 84 C86 84 104 94 108 122 Z" fill="#1e3a8a"/>
-  <path d="M52 84 L64 98 L76 84 Z" fill="#ffffff"/>
-  <!-- Neck -->
-  <rect x="56" y="72" width="16" height="16" rx="6" fill="#f1c29b"/>
-  <!-- Face -->
-  <circle cx="64" cy="52" r="24" fill="#f5cca8"/>
-  <!-- Short Hair -->
-  <path d="M39 50 C39 30 50 22 64 22 C78 22 89 30 89 50 C86 40 78 35 64 35 C50 35 42 40 39 50 Z" fill="#1e293b"/>
-  <!-- Eyes & Smile -->
-  <circle cx="55" cy="53" r="2.3" fill="#1e293b"/>
-  <circle cx="73" cy="53" r="2.3" fill="#1e293b"/>
-  <path d="M57 63 Q64 68 71 63" fill="none" stroke="#9a5b3b" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="64" cy="64" r="64" fill="url(#pmBg)"/>
+  <!-- Clean professional male silhouette -->
+  <circle cx="64" cy="46" r="20" fill="url(#pmFg)"/>
+  <path d="M24 118 C26 90 42 78 64 78 C86 78 102 90 104 118 Z" fill="url(#pmFg)"/>
+  <path d="M55 78 L64 89 L73 78 Z" fill="#e2e8f0" opacity="0.85"/>
 </svg>
