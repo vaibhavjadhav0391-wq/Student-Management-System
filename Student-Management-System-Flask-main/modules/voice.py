@@ -182,14 +182,8 @@ def transcribe_audio_file(file_storage, language: str = "auto") -> dict:
                     "engine": "local-faster-whisper",
                 }
             except Exception:
-                if os.environ.get("GROQ_API_KEY", "").strip():
-                    res = _transcribe_via_groq(tmp_path, language=language)
-        if not res.get("text") and os.environ.get("GEMINI_API_KEY", "").strip():
-            gem = _transcribe_via_gemini(tmp_path, language=language)
-            if gem.get("text"):
-                return gem
-        return res
-                raise
+                if not (os.environ.get("GROQ_API_KEY", "").strip() or os.environ.get("GEMINI_API_KEY", "").strip()):
+                    raise
 
         res = _transcribe_via_groq(tmp_path, language=language)
         if not res.get("text") and os.environ.get("GEMINI_API_KEY", "").strip():
