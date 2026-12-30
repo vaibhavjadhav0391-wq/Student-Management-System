@@ -138,10 +138,11 @@
                     }
                 };
 
+                const waveBarsHtml = Array.from({ length: 18 }, () => '<span class="voice-wave-bar"></span>').join("");
                 setStatus(
                     '<div class="d-flex align-items-center justify-content-between gap-2">' +
                     '<span><i class="bi bi-record-circle text-danger me-1"></i> Listening... Speak student name or roll number</span>' +
-                    '<div class="progress flex-shrink-0" style="width:90px;height:8px;"><div id="micLevelBar" class="progress-bar bg-danger" style="width:0%"></div></div>' +
+                    `<div id="micWaveform" class="voice-wave">${waveBarsHtml}</div>` +
                     '</div>',
                     "info"
                 );
@@ -151,9 +152,13 @@
                     audioCtx = new AudioCtx();
                     const source = audioCtx.createMediaStreamSource(activeStream);
                     const analyser = audioCtx.createAnalyser();
-                    analyser.fftSize = 512;
+                    analyser.fftSize = 128;
+                    analyser.smoothingTimeConstant = 0.65;
                     source.connect(analyser);
-                    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                    const timeData = new Uint8Array(analyser.fftSize);
+                    const freqData = new Uint8Array(analyser.frequencyBinCount);
+                    const waveEl = document.getElementById("micWaveform");
+                    const waveBars = waveEl ? waveEl.querySelectorAll(".voice-wave-bar") : [];
 
                     let spokeOnce = false;
                     let silenceStart = 0;
@@ -161,17 +166,28 @@
 
                     const monitor = () => {
                         if (!isRecording) return;
-                        analyser.getByteTimeDomainData(dataArray);
+                        analyser.getByteTimeDomainData(timeData);
+                        analyser.getByteFrequencyData(freqData);
+
                         let sum = 0;
-                        for (let i = 0; i < dataArray.length; i++) {
-                            const v = (dataArray[i] - 128) / 128;
+                        for (let i = 0; i < timeData.length; i++) {
+                            const v = (timeData[i] - 128) / 128;
                             sum += v * v;
                         }
-                        const rms = Math.sqrt(sum / dataArray.length);
+                        const rms = Math.sqrt(sum / timeData.length);
                         if (rms > maxRmsSeen) maxRmsSeen = rms;
 
-                        const bar = document.getElementById("micLevelBar");
-                        if (bar) bar.style.width = Math.min(100, Math.round(rms * 500)) + "%";
+                        // Animate ChatGPT-style waveform bars from live frequency bins
+                        if (waveBars.length) {
+                            const half = waveBars.length / 2;
+                            for (let i = 0; i < waveBars.length; i++) {
+                                const distFromCenter = Math.abs(i - half);
+                                const bin = Math.min(freqData.length - 1, Math.floor(2 + distFromCenter * 2));
+                                const amp = freqData[bin] / 255;
+                                const h = Math.max(4, Math.min(26, Math.round(4 + amp * 24)));
+                                waveBars[i].style.height = h + "px";
+                            }
+                        }
 
                         const now = performance.now();
                         if (rms > 0.012 && now - startTime > 300) {

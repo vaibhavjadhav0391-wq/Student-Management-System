@@ -427,12 +427,28 @@ body.gd-app::before {
     filter: brightness(1.12);
 }
 
-/* Mic Recording Pulse */
+/* Mic Recording Pulse & ChatGPT-style Waveform */
 .mic-btn-recording {
     background-color: #dc2626 !important;
     border-color: #dc2626 !important;
     color: #ffffff !important;
     animation: pulse-mic 1.2s infinite;
+}
+
+.voice-wave {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 26px;
+    padding: 0 6px;
+}
+
+.voice-wave-bar {
+    width: 3.5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--gd-teal, #09644f);
+    transition: height 65ms ease-out;
 }
 
 @keyframes pulse-mic {
