@@ -111,6 +111,10 @@
                 <i class="bi bi-clipboard-check"></i>
                 <span class="gd-dock-tip">Edit Requests</span>
             </a>
+            <a href="/qr-scanner" {% if request.path == '/qr-scanner' %}aria-current="page"{% endif %}>
+                <i class="bi bi-qr-code-scan"></i>
+                <span class="gd-dock-tip">QR ID Scanner</span>
+            </a>
         </nav>
         {% elif session.get('student_id') %}
         <nav class="gd-dock gd-dock-side no-print" aria-label="Student shortcuts">

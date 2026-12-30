@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Live QR ID Scanner - Smart AI Student System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-qr-code-scan me-2 text-primary"></i>Live Student ID QR Scanner</h2>
+            <p class="text-muted small mb-0">Scan a student's 3D Digital ID Card or PDF Report QR code using your phone camera or webcam</p>
+        </div>
+        <a href="/dashboard" class="btn btn-outline-dark rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card gd-panel p-4 h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                    <h5 class="fw-bold mb-0">Camera / Image Scanner</h5>
+                    <div class="d-flex gap-2">
+                        <button type="button" id="startScanBtn" class="btn btn-sm btn-primary rounded-pill px-3">
+                            <i class="bi bi-camera-video me-1"></i> Start Camera
+                        </button>
+                        <button type="button" id="stopScanBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-none">
+                            <i class="bi bi-stop-circle me-1"></i> Stop
+                        </button>
+                    </div>
+                </div>
+
+                <div id="qrReader" class="rounded overflow-hidden border bg-dark" style="min-height: 290px;"></div>
+                <div id="scanStatus" class="alert alert-info small py-2 px-3 mt-3 mb-3">
+                    Click <strong>Start Camera</strong> to scan a student QR code, or upload a QR image below.
+                </div>
+
+                <div class="row g-2 align-items-center">
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold mb-1">Upload QR Image (Fallback)</label>
+                        <input type="file" id="qrFileInput" accept="image/*" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold mb-1">Manual Enrollment No</label>
+                        <form id="manualVerifyForm" class="input-group input-group-sm">
+                            <input type="text" id="manualUsnInput" class="form-control" placeholder="e.g. 24511510357">
+                            <button class="btn btn-dark" type="submit">Verify</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card gd-panel p-4 h-100">
+                <h5 class="fw-bold mb-3">Instant Verification Result</h5>
+                <div id="verifyResultBox" class="text-center text-muted py-5">
+                    <i class="bi bi-shield-check fs-1 d-block mb-2 opacity-50"></i>
+                    <p class="mb-0">Waiting for QR scan...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function () {
+    const startBtn = document.getElementById("startScanBtn");
+    const stopBtn = document.getElementById("stopScanBtn");
+    const statusBox = document.getElementById("scanStatus");
+    const resultBox = document.getElementById("verifyResultBox");
+    const fileInput = document.getElementById("qrFileInput");
+    const manualForm = document.getElementById("manualVerifyForm");
+    const manualInput = document.getElementById("manualUsnInput");
+
+    let html5Qr = null;
+    let scanning = false;
+    let lastCode = "";
+    let lastTime = 0;
+
+    function esc(s) {
+        return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function setStatus(html, type = "info") {
+        statusBox.className = `alert alert-${type} small py-2 px-3 mt-3 mb-3`;
+        statusBox.innerHTML = html;
+    }
+
+    async function verifyCode(code) {
+        const now = Date.now();
+        if (code === lastCode && now - lastTime < 2500) return;
+        lastCode = code;
+        lastTime = now;
+
+        setStatus(`<i class="bi bi-hourglass-split me-1"></i> Verifying scanned code...`, "info");
+        try {
+            const resp = await fetch(`/api/verify-qr?code=${encodeURIComponent(code)}`);
+            const data = await resp.json();
+            if (!resp.ok || !data.ok) {
+                setStatus(`<i class="bi bi-x-circle me-1"></i> ${esc(data.error || "Invalid QR code")}`, "danger");
+                resultBox.innerHTML = `
+                    <div class="alert alert-danger text-start mb-0">
+                        <strong>Verification Failed:</strong> ${esc(data.error || "Student not found.")}
+                    </div>`;
+                return;
+            }
+            const s = data.student;
+            setStatus(`<i class="bi bi-check-circle-fill me-1"></i> Verified: <strong>${esc(s.name)}</strong> (${esc(s.usn)})`, "success");
+            const fallback = s.gender === "Female"
+                ? "/static/images/avatar-female.svg"
+                : (s.gender === "Male" ? "/static/images/avatar-male.svg" : "/static/images/default-avatar.svg");
+            const avatarSrc = s.photo ? `/static/${esc(s.photo)}` : fallback;
+
+            resultBox.innerHTML = `
+                <div class="text-start">
+                    <div class="alert alert-success py-2 px-3 mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-patch-check-fill fs-5"></i>
+                        <strong>VERIFIED STUDENT ID</strong>
+                    </div>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img src="${avatarSrc}" onerror="this.onerror=null;this.src='${fallback}';"
+                             class="profile-avatar" style="width:72px;height:72px;" alt="${esc(s.name)}">
+                        <div>
+                            <h5 class="fw-bold mb-0">${esc(s.name)}</h5>
+                            <div class="text-primary fw-semibold">${esc(s.usn)}</div>
+                            <span class="badge bg-primary">${esc(s.department)}</span>
+                            ${s.class_name ? `<span class="badge bg-info text-dark ms-1">${esc(s.class_name)}</span>` : ""}
+                        </div>
+                    </div>
+                    <table class="table table-sm mb-3">
+                        <tr><th class="text-muted">Branch</th><td>${esc(s.branch || s.department)}</td></tr>
+                        <tr><th class="text-muted">Sem / Sec</th><td>Sem ${esc(s.semester)} &bull; Sec ${esc(s.section)}</td></tr>
+                        <tr><th class="text-muted">Mobile</th><td>${esc(s.phone || "-")}</td></tr>
+                        <tr><th class="text-muted">Email</th><td>${esc(s.email || "-")}</td></tr>
+                    </table>
+                    <a href="${esc(s.profile_url)}" class="btn btn-primary w-100 rounded-pill fw-semibold">
+                        <i class="bi bi-person-lines-fill me-1"></i> Open Full Student Profile
+                    </a>
+                </div>`;
+        } catch (err) {
+            setStatus(`Verification request failed: ${esc(err.message)}`, "danger");
+        }
+    }
+
+    async function startCamera() {
+        if (scanning) return;
+        if (typeof Html5Qrcode === "undefined") {
+            setStatus("QR scanner library failed to load. Check your internet connection.", "danger");
+            return;
+        }
+        html5Qr = new Html5Qrcode("qrReader");
+        try {
+            await html5Qr.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 220, height: 220 } },
+                (decodedText) => verifyCode(decodedText),
+                () => {}
+            );
+            scanning = true;
+            startBtn.classList.add("d-none");
+            stopBtn.classList.remove("d-none");
+            setStatus(`<i class="bi bi-camera-video-fill me-1"></i> Camera active. Point at the student's ID Card or PDF QR code.`, "primary");
+        } catch (err) {
+            setStatus(`Could not start camera: ${esc(err)}. Try uploading a QR image instead.`, "warning");
+        }
+    }
+
+    async function stopCamera() {
+        if (!html5Qr || !scanning) return;
+        try {
+            await html5Qr.stop();
+            await html5Qr.clear();
+        } catch (e) {}
+        scanning = false;
+        stopBtn.classList.add("d-none");
+        startBtn.classList.remove("d-none");
+        setStatus("Camera stopped.", "secondary");
+    }
+
+    startBtn.addEventListener("click", startCamera);
+    stopBtn.addEventListener("click", stopCamera);
+
+    fileInput.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        await stopCamera();
+        const scanner = new Html5Qrcode("qrReader");
+        try {
+            const decoded = await scanner.scanFile(file, true);
+            verifyCode(decoded);
+        } catch (err) {
+            setStatus("Could not detect a valid QR code in that image.", "danger");
+        }
+    });
+
+    manualForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = manualInput.value.trim();
+        if (val) verifyCode(val);
+    });
+})();
+</script>
+{% endblock %}

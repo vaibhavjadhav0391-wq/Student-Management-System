@@ -312,8 +312,31 @@ def generate_students_pdf(
     return buffer
 
 
-def generate_single_student_pdf(student: dict, photo_abs_path: str | None = None) -> io.BytesIO:
-    """Generate a professional individual student profile PDF with optional photo."""
+def generate_student_qr_png(qr_data: str) -> io.BytesIO:
+    """Generate a crisp PNG QR code image in memory for a student ID or verification URL."""
+    import qrcode
+
+    qr = qrcode.QRCode(
+        version=None,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=8,
+        border=2,
+    )
+    qr.add_data(qr_data)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="#141312", back_color="#ffffff")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return buf
+
+
+def generate_single_student_pdf(
+    student: dict,
+    photo_abs_path: str | None = None,
+    verify_url: str | None = None,
+) -> io.BytesIO:
+    """Generate a professional individual student profile PDF with optional photo and QR code."""
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer,
@@ -344,13 +367,21 @@ def generate_single_student_pdf(student: dict, photo_abs_path: str | None = None
         Spacer(1, 6),
     ]
 
-    # Header block with optional photo
+    # Header block with optional photo and scannable QR code
     photo_cell = Paragraph("No Photo", styles["Normal"])
     if photo_abs_path and os.path.exists(photo_abs_path):
         try:
-            photo_cell = RLImage(photo_abs_path, width=28 * mm, height=28 * mm)
+            photo_cell = RLImage(photo_abs_path, width=26 * mm, height=26 * mm)
         except Exception:
             pass
+
+    qr_payload = verify_url or str(student.get("usn", ""))
+    qr_cell = Paragraph("QR", styles["Normal"])
+    try:
+        qr_buf = generate_student_qr_png(qr_payload)
+        qr_cell = RLImage(qr_buf, width=26 * mm, height=26 * mm)
+    except Exception:
+        pass
 
     summary_text = Paragraph(
         f"<b><font size='13'>{student.get('name', '-')}</font></b><br/>"
@@ -362,15 +393,17 @@ def generate_single_student_pdf(student: dict, photo_abs_path: str | None = None
         f"<b>Section:</b> {student.get('section', '-')}",
         styles["Normal"],
     )
-    header_table = Table([[photo_cell, summary_text]], colWidths=[34 * mm, 140 * mm])
+    header_table = Table([[photo_cell, summary_text, qr_cell]], colWidths=[32 * mm, 110 * mm, 32 * mm])
     header_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F1F5F9")),
         ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#CBD5E1")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("ALIGN", (0, 0), (0, 0), "CENTER"),
+        ("ALIGN", (2, 0), (2, 0), "CENTER"),
         ("TOPPADDING", (0, 0), (-1, -1), 8),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
         ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
     ]))
     elements.append(header_table)
     elements.append(Spacer(1, 8))

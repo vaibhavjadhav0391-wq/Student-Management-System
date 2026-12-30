@@ -25,6 +25,12 @@
     </div>
 
     <!-- Profile Header Card -->
+    {% if request.args.get('verified') == '1' %}
+    <div class="alert alert-success d-flex align-items-center gap-2 mb-3 no-print">
+        <i class="bi bi-qr-code-scan fs-5"></i>
+        <div><strong>ID Card Verified via QR Code!</strong> Authentic student record for {{ student.name }} ({{ student.usn }}).</div>
+    </div>
+    {% endif %}
     <div class="card stat-card p-4 mb-4">
         <div class="d-flex flex-column flex-md-row align-items-center gap-4">
             {% if student.photo %}
@@ -38,7 +44,7 @@
             {% else %}
             <img src="{{ url_for('static', filename='images/default-avatar.svg') }}" alt="Student Avatar" class="profile-avatar">
             {% endif %}
-            <div class="text-center text-md-start">
+            <div class="text-center text-md-start flex-grow-1">
                 <h2 class="fw-bold mb-1">{{ student.name }}</h2>
                 <p class="text-primary fw-semibold mb-2">Roll Number / USN: {{ student.usn }}</p>
                 <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2">
@@ -47,6 +53,10 @@
                     {% if student.branch %}<span class="badge bg-secondary">{{ student.branch }}</span>{% endif %}
                     <span class="badge bg-light text-dark border">Semester {{ student.semester }} &bull; Sec {{ student.section }}</span>
                 </div>
+            </div>
+            <div class="text-center ms-md-auto">
+                <img src="/student-qr/{{ student.usn }}" alt="QR Code" style="width:88px;height:88px;border-radius:10px;background:#fff;padding:5px;border:1px solid #cbd5e1;">
+                <div class="small text-muted mt-1" style="font-size:11px;">Scan to Verify</div>
             </div>
         </div>
     </div>
